@@ -65,7 +65,7 @@
 
   <div class="form-section">
     <h2>Photos</h2>
-    <p class="text-muted small">Up to 8 photos · JPG, PNG, WEBP or AVIF · max 6 MB each. Images are automatically optimised and stripped of location metadata.</p>
+    <p class="text-muted small">Up to 8 photos · JPG, PNG or WEBP · max 6 MB each. Images are automatically optimised and stripped of location metadata.</p>
     <% if (typeof existing !== 'undefined' && existing.length) { %>
       <div class="previews mb-3" id="existing">
         <% existing.forEach((img, i) => { const key = img.filename || img.url; %>
@@ -83,7 +83,7 @@
       <div class="fw-bold mt-2">Drag photos here or click to browse</div>
       <div class="small text-muted">The first photo becomes the cover</div>
     </label>
-    <input type="file" class="d-none" id="images" name="images" accept="image/jpeg,image/png,image/webp,image/avif" multiple data-max="<%= 8 - ((typeof existing !== 'undefined' && existing.length) || 0) %>">
+    <input type="file" class="d-none" id="images" name="images" accept="image/jpeg,image/png,image/webp" multiple data-max="<%= 8 - ((typeof existing !== 'undefined' && existing.length) || 0) %>">
     <div class="previews mt-3" id="previews"></div>
     <div class="text-danger small fw-semibold mt-2" id="imgError" role="alert"></div>
   </div>

@@ -26,10 +26,44 @@ if (config.cloudinary.enabled) {
 
 const LOCAL_DIR = path.join(config.root, 'uploads');
 
+/*
+ * Decoder lockdown (defence in depth on top of keeping sharp patched).
+ * Uploads are untrusted, and the browser-supplied MIME type can lie, so an "image/jpeg" upload may
+ * really be SVG/TIFF/HEIF bytes. Disable every libvips loader we don't need, so memory-safety bugs in
+ * those decoders (see GHSA-f88m-g3jw-g9cj, GHSA-rgj7-g3m4-5g8c, GHSA-wq5f-xc86-pv6w) are unreachable.
+ */
+sharp.block({
+  operation: [
+    'VipsForeignLoadSvg', 'VipsForeignLoadHeif', 'VipsForeignLoadNsgif', 'VipsForeignLoadGif',
+    'VipsForeignLoadTiff', 'VipsForeignLoadVips', 'VipsForeignLoadPdf', 'VipsForeignLoadMagick',
+    'VipsForeignLoadJp2k', 'VipsForeignLoadJxl', 'VipsForeignLoadFits', 'VipsForeignLoadMat',
+    'VipsForeignLoadOpenexr', 'VipsForeignLoadOpenslide', 'VipsForeignLoadRad', 'VipsForeignLoadPpm',
+    'VipsForeignLoadCsv', 'VipsForeignLoadMatrix', 'VipsForeignLoadAnalyze', 'VipsForeignLoadRaw',
+  ],
+});
+
+const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp']);
+
+/** Real format from magic bytes (never trust the client's Content-Type). */
+function sniffFormat(buf) {
+  if (!buf || buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
+  if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
+
 async function optimize(buffer) {
+  const sniffed = sniffFormat(buffer);
+  if (!ALLOWED_FORMATS.has(sniffed)) {
+    throw AppError.badRequest('Only JPG, PNG or WEBP photos are allowed.');
+  }
   try {
-    return await sharp(buffer, { limitInputPixels: 50_000_000 })
-      .rotate()
+    const img = sharp(buffer, { limitInputPixels: 50_000_000, failOn: 'error' });
+    const meta = await img.metadata();
+    if (meta.format !== sniffed) throw new Error('format mismatch');
+    return await img
+      .autoOrient()
       .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer();
@@ -88,4 +122,4 @@ function sized(url, width = 800) {
   return url;
 }
 
-module.exports = { save, remove, sized, LOCAL_DIR };
+module.exports = { save, remove, sized, optimize, LOCAL_DIR };

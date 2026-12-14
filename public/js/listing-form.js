@@ -8,7 +8,7 @@
   const form = document.getElementById('listingForm');
   const desc = document.getElementById('description');
   const MAX_BYTES = 6 * 1024 * 1024;
-  const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+  const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   const existingCount = () => document.querySelectorAll('#existing .pv').length;
   const removedCount = () => document.querySelectorAll('#existing input[name="deleteImages"]:checked').length;
   const max = () => 8 - existingCount() + removedCount();

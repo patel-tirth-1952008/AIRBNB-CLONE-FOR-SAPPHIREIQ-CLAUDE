@@ -5,7 +5,7 @@
   "description": "SunStay - a production-grade travel listing & booking platform (Airbnb-style capstone). Node.js, Express, MongoDB, EJS, Passport, JWT, Cloudinary, Leaflet.",
   "main": "server.js",
   "engines": {
-    "node": ">=18.18"
+    "node": ">=20.19"
   },
   "scripts": {
     "start": "node server.js",
@@ -14,9 +14,18 @@
     "seed": "node scripts/seed.js",
     "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/app.test.js"
   },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "7.0.24"
+    }
+  },
   "nodemonConfig": {
     "ext": "js,ejs,json",
-    "ignore": ["public/*", "tests/*", "uploads/*"]
+    "ignore": [
+      "public/*",
+      "tests/*",
+      "uploads/*"
+    ]
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.1.0",
@@ -26,7 +35,7 @@
     "cloudinary": "^2.5.1",
     "compression": "^1.7.5",
     "connect-flash": "^0.1.1",
-    "connect-mongo": "^5.1.0",
+    "connect-mongo": "^6.0.0",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "ejs-mate": "^4.0.0",
@@ -41,7 +50,8 @@
     "leaflet": "^1.9.4",
     "lru-cache": "^11.0.2",
     "method-override": "^3.0.0",
-    "mongoose": "^8.8.0",
+    "mongodb": "~7.9.1",
+    "mongoose": "^9.13.4",
     "multer": "^2.0.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
@@ -49,10 +59,10 @@
     "pino-http": "^10.3.0",
     "rate-limit-redis": "^4.2.0",
     "sanitize-html": "^2.13.1",
-    "sharp": "^0.34.1"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "mongodb-memory-server": "^10.1.2",
+    "mongodb-memory-server": "^12.0.0",
     "nodemon": "^3.1.7",
     "pino-pretty": "^13.0.0",
     "supertest": "^7.0.0"

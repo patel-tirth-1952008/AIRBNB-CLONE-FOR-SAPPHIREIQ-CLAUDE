@@ -2,7 +2,7 @@
 const multer = require('multer');
 const AppError = require('../lib/AppError');
 
-const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 // Memory storage: files are validated + CSRF-checked + re-encoded by sharp BEFORE anything is persisted.
 const uploader = multer({
@@ -10,7 +10,7 @@ const uploader = multer({
   limits: { fileSize: 6 * 1024 * 1024, files: 8, fields: 40, fieldSize: 20 * 1024 },
   fileFilter(_req, file, cb) {
     if (ALLOWED.has(file.mimetype)) return cb(null, true);
-    return cb(AppError.badRequest('Only JPG, PNG, WEBP or AVIF images are allowed.'));
+    return cb(AppError.badRequest('Only JPG, PNG or WEBP images are allowed.'));
   },
 });
 

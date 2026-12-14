@@ -221,6 +221,32 @@ describe('SunStay', () => {
     assert.equal(bad.status, 404);
   });
 
+  test('image uploads: real JPEGs are optimised, disguised SVG/TIFF are rejected', async () => {
+    const sharp = require('sharp');
+    const t = await token('hosty');
+    const fields = (req) => req.set('Authorization', `Bearer ${t}`)
+      .field('title', 'Upload safety test listing').field('description', 'Checks that only safe image formats are decoded.')
+      .field('price', '1500').field('location', 'Pune').field('country', 'India').field('category', 'city').field('maxGuests', '2');
+
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>');
+    const evil = await fields(request(app).post('/api/v1/listings')).attach('images', svg, { filename: 'photo.jpg', contentType: 'image/jpeg' });
+    assert.equal(evil.status, 400, evil.text);
+    const tiff = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#000' } }).tiff().toBuffer();
+    const evil2 = await fields(request(app).post('/api/v1/listings')).attach('images', tiff, { filename: 'photo.png', contentType: 'image/png' });
+    assert.equal(evil2.status, 400, evil2.text);
+    assert.equal(await Listing.countDocuments({ title: 'Upload safety test listing' }), 0);
+
+    const jpg = await sharp({ create: { width: 2400, height: 1600, channels: 3, background: '#ffc824' } }).jpeg().toBuffer();
+    const ok = await fields(request(app).post('/api/v1/listings')).attach('images', jpg, { filename: 'sunny.jpg', contentType: 'image/jpeg' });
+    assert.equal(ok.status, 201, ok.text);
+    const saved = ok.body.listing.images[0];
+    assert.match(saved.filename, /^[a-f0-9]{24}\.webp$/);
+    const meta = await sharp(require('path').join(require('../src/lib/storage').LOCAL_DIR, saved.filename)).metadata();
+    assert.equal(meta.format, 'webp');
+    assert.equal(meta.width, 1600);
+    await require('../src/lib/storage').remove(saved);
+  });
+
   test('stored XSS payloads are stripped from text fields', async () => {
     const schemas = require('../src/validators/schemas');
     const { value } = schemas.validate(schemas.review, { rating: 5, comment: '<script>alert(1)</script>Great <b>stay</b>', booking: '0123456789abcdef01234567' });
