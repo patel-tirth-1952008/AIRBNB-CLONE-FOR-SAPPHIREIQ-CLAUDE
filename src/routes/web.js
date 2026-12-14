@@ -6,7 +6,7 @@ const bookings = require('../controllers/bookings');
 const users = require('../controllers/users');
 const host = require('../controllers/host');
 const wishlist = require('../controllers/wishlist');
-const { isLoggedIn, isGuestOnly, requireRole, validId, isListingOwner, isReviewAuthor } = require('../middleware/auth');
+const { isLoggedIn, isGuestOnly, requireRole, requireVerified, validId, isListingOwner, isReviewAuthor } = require('../middleware/auth');
 const { verifyDeferred } = require('../middleware/csrf');
 const { idempotent } = require('../middleware/idempotency');
 const upload = require('../middleware/upload');
@@ -25,11 +25,25 @@ router.post('/signup', (req, res, next) => limiters.auth(req, res, next), isGues
 router.get('/login', isGuestOnly, users.loginForm);
 router.post('/login', (req, res, next) => limiters.auth(req, res, next), isGuestOnly, users.login);
 router.post('/logout', isLoggedIn, users.logout);
+const authLimit = (req, res, next) => limiters.auth(req, res, next);
+
+// Email verification & password reset
+router.get('/verify-email', isLoggedIn, users.verifyPending);
+router.post('/verify-email/resend', isLoggedIn, authLimit, users.resendVerification);
+router.get('/verify-email/:token', users.verifyEmail);
+router.get('/forgot', users.forgotForm);
+router.post('/forgot', authLimit, users.forgot);
+router.get('/reset/:token', users.resetForm);
+router.post('/reset/:token', authLimit, users.reset);
+
+// Google sign-in
+router.get('/auth/google', authLimit, users.googleStart);
+router.get('/auth/google/callback', authLimit, users.googleCallback);
 
 // Listings
 router.get('/listings', listings.index);
-router.get('/listings/new', ...hostOnly, listings.newForm);
-router.post('/listings', ...hostOnly, (req, res, next) => write()(req, res, next), upload.images(), verifyDeferred, idempotent, listings.create);
+router.get('/listings/new', ...hostOnly, requireVerified, listings.newForm);
+router.post('/listings', ...hostOnly, requireVerified, (req, res, next) => write()(req, res, next), upload.images(), verifyDeferred, idempotent, listings.create);
 router.get('/listings/:id', validId(), listings.show);
 router.get('/listings/:id/edit', validId(), ...hostOnly, isListingOwner, listings.editForm);
 router.put('/listings/:id', validId(), ...hostOnly, (req, res, next) => write()(req, res, next), isListingOwner, upload.images(), verifyDeferred, idempotent, listings.update);
@@ -41,10 +55,12 @@ router.post('/listings/:id/reviews', validId(), isLoggedIn, (req, res, next) => 
 router.delete('/listings/:id/reviews/:reviewId', validId(), validId('reviewId'), isLoggedIn, isReviewAuthor, reviews.destroy);
 
 // Bookings
-router.post('/listings/:id/bookings', validId(), isLoggedIn, (req, res, next) => write()(req, res, next), idempotent, bookings.create);
+router.post('/listings/:id/bookings', validId(), isLoggedIn, requireVerified, (req, res, next) => write()(req, res, next), idempotent, bookings.create);
 router.get('/trips', isLoggedIn, bookings.trips);
 router.get('/trips/:id', validId(), isLoggedIn, bookings.show);
 router.post('/trips/:id/cancel', validId(), isLoggedIn, idempotent, bookings.cancel);
+router.get('/trips/:id/pay', validId(), isLoggedIn, bookings.payPage);
+router.post('/trips/:id/pay/verify', validId(), isLoggedIn, bookings.verifyPayment);
 
 // Host
 router.get('/host', ...hostOnly, host.dashboard);

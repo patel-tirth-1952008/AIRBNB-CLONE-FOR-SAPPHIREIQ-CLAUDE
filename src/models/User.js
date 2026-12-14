@@ -12,7 +12,10 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 60 },
     username: { type: String, required: true, trim: true, lowercase: true, unique: true, match: /^[a-z0-9_.]{3,30}$/ },
     email: { type: String, required: true, trim: true, lowercase: true, unique: true, maxlength: 254 },
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: { type: String, select: false }, // absent for Google-only accounts
+    emailVerified: { type: Boolean, default: false },
+    googleId: { type: String, select: false },
+    passwordChangedAt: { type: Date },
     role: { type: String, enum: ['guest', 'host', 'admin'], default: 'guest', index: true },
     avatarUrl: { type: String, default: '' },
     bio: { type: String, maxlength: 500, default: '' },
@@ -21,6 +24,8 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+userSchema.index({ googleId: 1 }, { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } });
 
 userSchema.methods.setPassword = async function setPassword(plain) {
   this.passwordHash = await bcrypt.hash(plain, 12);
@@ -44,7 +49,7 @@ userSchema.statics.authenticate = async function authenticate(identifier, passwo
     const blocked = await loginGuard.check(account, req);
     if (blocked) return { error: blocked };
   }
-  const ok = user
+  const ok = user && user.passwordHash
     ? await bcrypt.compare(String(password || ''), user.passwordHash)
     : (await bcrypt.compare(String(password || ''), dummyHash()), false);
   if (!ok) {
@@ -62,6 +67,7 @@ userSchema.set('toJSON', {
     delete ret.failedLogins;
     delete ret.lockUntil;
     delete ret.tokenVersion;
+    delete ret.googleId;
     delete ret.__v;
     return ret;
   },

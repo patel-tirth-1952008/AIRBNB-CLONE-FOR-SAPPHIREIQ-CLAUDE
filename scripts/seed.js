@@ -22,7 +22,7 @@ const { REVIEW_TEXT } = listings;
 const PASSWORD = 'Password123';
 
 async function makeUser(data) {
-  const u = new User(data);
+  const u = new User({ emailVerified: true, ...data });
   await u.setPassword(PASSWORD);
   return u.save();
 }

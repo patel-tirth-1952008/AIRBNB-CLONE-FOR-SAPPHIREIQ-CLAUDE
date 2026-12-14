@@ -135,7 +135,7 @@
           <button class="btn btn-sun w-100 py-3 fs-6" type="submit" id="reserveBtn" data-loading-text="Confirming your stay…" disabled>
             <%= currentUser ? 'Reserve' : 'Log in to reserve' %>
           </button>
-          <p class="text-center small text-muted mt-2 mb-0">You won't be charged yet</p>
+          <p class="text-center small text-muted mt-2 mb-0"><%= paymentsEnabled ? "You'll pay securely on the next step" : "You won't be charged yet" %></p>
           <div id="breakdown" class="breakdown mt-3 d-none" aria-live="polite"></div>
         </form>
       <% } %>

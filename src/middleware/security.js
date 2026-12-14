@@ -9,6 +9,8 @@ function nonce(req, res, next) {
   next();
 }
 
+const onPayPage = (req) => /^\/trips\/[a-f0-9]{24}\/pay$/.test(req.path);
+
 function helmetMw() {
   const cdn = config.cdnUrl ? [config.cdnUrl] : [];
   let tileHost;
@@ -18,7 +20,8 @@ function helmetMw() {
       useDefaults: true,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", ...cdn, (req, res) => `'nonce-${res.locals.cspNonce}'`],
+        // Razorpay Checkout is allowed ONLY on the payment page.
+        scriptSrc: ["'self'", ...cdn, (req, res) => `'nonce-${res.locals.cspNonce}'`, (req) => (onPayPage(req) ? 'https://checkout.razorpay.com' : '')],
         styleSrc: ["'self'", ...cdn, "'unsafe-inline'"],
         fontSrc: ["'self'", ...cdn, 'data:'],
         imgSrc: [
@@ -26,9 +29,11 @@ function helmetMw() {
           'https://res.cloudinary.com',
           'https://images.unsplash.com',
           'https://tile.openstreetmap.org',
+          (req) => (onPayPage(req) ? 'https://cdn.razorpay.com' : ''),
           tileHost,
         ],
-        connectSrc: ["'self'"],
+        connectSrc: ["'self'", (req) => (onPayPage(req) ? 'https://api.razorpay.com https://lumberjack.razorpay.com' : '')],
+        frameSrc: ["'self'", (req) => (onPayPage(req) ? 'https://api.razorpay.com https://checkout.razorpay.com' : '')],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
         objectSrc: ["'none'"],

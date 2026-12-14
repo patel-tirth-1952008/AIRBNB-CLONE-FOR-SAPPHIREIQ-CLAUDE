@@ -16,6 +16,14 @@ async function start({ mongoUrl } = {}) {
       logger.error({ err }, 'DEMO_MODE: demo seed failed (app will still start)');
     }
   }
+  // Accounts created before email verification existed count as verified (no lock-out on upgrade).
+  await require('./src/models/User').updateMany({ emailVerified: { $exists: false } }, { $set: { emailVerified: true } });
+  // Release nights held by unpaid bookings once their payment window closes.
+  const { expireHolds } = require('./src/services/bookingService');
+  const sweeper = setInterval(() => { expireHolds().catch((err) => logger.warn({ err: err.message }, 'hold sweeper failed')); }, 60_000);
+  sweeper.unref();
+  logger.info({ email: config.email.enabled, payments: config.razorpay.enabled, google: config.google.enabled }, 'optional integrations');
+
   const createApp = require('./src/app');
   const app = createApp();
   const server = http.createServer(app);

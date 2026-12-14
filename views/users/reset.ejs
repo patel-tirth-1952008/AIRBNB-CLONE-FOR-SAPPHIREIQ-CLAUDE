@@ -1,0 +1,25 @@
+<% layout('layouts/boilerplate') -%>
+<div class="container py-5" style="max-width: 460px">
+  <div class="panel p-4 stagger">
+    <div class="feature mb-2"><i class="bi bi-shield-lock"></i></div>
+    <h1 class="h3 fw-800 tracking-tight">Choose a new password</h1>
+    <p class="text-muted">This signs you out on all other devices.</p>
+    <% if (errors.length) { %><div class="alert alert-danger rounded-xl border-0 py-2"><% errors.forEach((e) => { %><div><%= e %></div><% }) %></div><% } %>
+    <form action="/reset/<%= token %>" method="POST" class="needs-validation" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-floating mb-1 position-relative">
+        <input type="password" class="form-control" id="password" name="password" placeholder="New password" autocomplete="new-password" required minlength="8" maxlength="128" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}">
+        <label for="password">New password</label>
+        <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 pw-toggle" data-target="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+        <div class="invalid-feedback">At least 8 characters with a letter and a number.</div>
+      </div>
+      <div class="pw-meter" aria-hidden="true"><span id="pwBar"></span></div>
+      <div class="small text-muted mt-1 mb-3" id="pwHint">Use 8+ characters with letters and numbers.</div>
+      <div class="form-floating mb-3">
+        <input type="password" class="form-control" id="confirm" name="confirm" placeholder="Confirm password" autocomplete="new-password" required maxlength="128">
+        <label for="confirm">Confirm new password</label>
+      </div>
+      <button class="btn btn-sun w-100 py-3" type="submit" data-loading-text="Saving…">Save new password</button>
+    </form>
+  </div>
+</div>

@@ -36,6 +36,18 @@ const schema = Joi.object({
   LOG_LEVEL: Joi.string().valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent').default('info'),
   SERVICE_FEE_PERCENT: Joi.number().min(0).max(50).default(12),
   MAP_TILE_URL: Joi.string().empty('').default('https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+  // Email (Brevo HTTP API). Off unless BREVO_API_KEY + MAIL_FROM_EMAIL are set.
+  BREVO_API_KEY: Joi.string().empty('').default(''),
+  MAIL_FROM_EMAIL: Joi.string().email({ tlds: { allow: false } }).empty('').default(''),
+  MAIL_FROM_NAME: Joi.string().empty('').default('SunStay'),
+  // Payments (Razorpay). Off unless both keys are set.
+  RAZORPAY_KEY_ID: Joi.string().empty('').default(''),
+  RAZORPAY_KEY_SECRET: Joi.string().empty('').default(''),
+  RAZORPAY_WEBHOOK_SECRET: Joi.string().empty('').default(''),
+  PAYMENT_HOLD_MINUTES: Joi.number().integer().min(5).max(60).default(15),
+  // Google sign-in. Off unless both are set.
+  GOOGLE_CLIENT_ID: Joi.string().empty('').default(''),
+  GOOGLE_CLIENT_SECRET: Joi.string().empty('').default(''),
   DEMO_MODE: Joi.boolean().truthy('1').falsy('0', '').default(false),
   CLIENT_IP_HEADER: Joi.string().lowercase().pattern(/^[a-z0-9-]+$/).empty('').default(''),
   MAP_ATTRIBUTION: Joi.string().empty('').default('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
@@ -80,6 +92,24 @@ module.exports = Object.freeze({
   trustProxy: env.TRUST_PROXY,
   clientIpHeader: env.CLIENT_IP_HEADER,
   demoMode: env.DEMO_MODE,
+  email: {
+    apiKey: env.BREVO_API_KEY,
+    fromEmail: env.MAIL_FROM_EMAIL,
+    fromName: env.MAIL_FROM_NAME,
+    enabled: Boolean(env.BREVO_API_KEY && env.MAIL_FROM_EMAIL),
+  },
+  razorpay: {
+    keyId: env.RAZORPAY_KEY_ID,
+    keySecret: env.RAZORPAY_KEY_SECRET,
+    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+    holdMinutes: env.PAYMENT_HOLD_MINUTES,
+    enabled: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+  },
+  google: {
+    clientId: env.GOOGLE_CLIENT_ID,
+    clientSecret: env.GOOGLE_CLIENT_SECRET,
+    enabled: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+  },
   geocoderUserAgent: env.GEOCODER_USER_AGENT,
   logLevel: env.NODE_ENV === 'test' ? 'silent' : env.LOG_LEVEL,
   serviceFeePercent: env.SERVICE_FEE_PERCENT,

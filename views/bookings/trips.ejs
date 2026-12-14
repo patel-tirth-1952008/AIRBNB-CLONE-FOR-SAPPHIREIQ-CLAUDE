@@ -22,17 +22,20 @@
           <div class="row g-3 stagger">
             <% list.forEach((b) => { const t = tripCard(b, kind); %>
               <div class="col-md-6">
-                <a class="trip-card" href="/trips/<%= b._id %>">
+                <a class="trip-card" href="/trips/<%= b._id %><%= b.status === 'pending' ? '/pay' : '' %>">
                   <img src="<%= t.img %>" alt="" loading="lazy">
                   <div class="flex-grow-1 min-w-0">
                     <div class="d-flex justify-content-between gap-2">
                       <div class="fw-bold text-truncate"><%= b.listing ? b.listing.title : 'Listing removed' %></div>
-                      <span class="status-pill <%= kind %>"><%= kind === 'done' ? 'Completed' : kind === 'upcoming' ? 'Confirmed' : 'Cancelled' %></span>
+                      <% const pill = b.status === 'pending' ? ['upcoming', 'Awaiting payment'] : b.status === 'expired' ? ['cancelled', 'Expired'] : kind === 'done' ? ['done', 'Completed'] : kind === 'upcoming' ? ['live', 'Confirmed'] : ['cancelled', 'Cancelled']; %>
+                      <span class="status-pill <%= pill[0] %>"><%= pill[1] %></span>
                     </div>
                     <div class="small text-muted"><%= b.listing ? `${b.listing.location}, ${b.listing.country}` : '' %></div>
                     <div class="small mt-2"><i class="bi bi-calendar3 me-1"></i><%= fmt.shortDate(b.checkIn) %> – <%= fmt.date(b.checkOut) %> · <%= b.pricing.nights %> night<%= b.pricing.nights === 1 ? '' : 's' %></div>
                     <div class="small fw-bold mt-1"><%= fmt.money(b.pricing.total) %></div>
                     <% if (kind === 'done' && b.listing) { %><span class="small text-sun fw-semibold">Leave a review →</span><% } %>
+                    <% if (b.status === 'pending') { %><span class="small text-sun fw-semibold">Complete payment →</span><% } %>
+                    <% if (b.payment && b.payment.status === 'refunded') { %><span class="small text-success fw-semibold">Refunded</span><% } %>
                   </div>
                 </a>
               </div>

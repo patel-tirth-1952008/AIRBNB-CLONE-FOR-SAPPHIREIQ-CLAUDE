@@ -12,7 +12,7 @@
     "dev": "nodemon server.js",
     "dev:memory": "node scripts/dev-memory.js",
     "seed": "node scripts/seed.js",
-    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/app.test.js"
+    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/app.test.js tests/integrations.test.js"
   },
   "config": {
     "mongodbMemoryServer": {
@@ -54,6 +54,7 @@
     "mongoose": "^9.13.4",
     "multer": "^2.0.0",
     "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
     "passport-local": "^1.0.0",
     "pino": "^9.5.0",
     "pino-http": "^10.3.0",

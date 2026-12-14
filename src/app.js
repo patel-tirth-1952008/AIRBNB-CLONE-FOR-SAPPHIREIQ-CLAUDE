@@ -23,6 +23,8 @@ const vendorMap = require('./lib/vendorMap');
 const fmt = require('./lib/format');
 const storage = require('./lib/storage');
 const Listing = require('./models/Listing');
+const mailer = require('./lib/mailer');
+const payments = require('./lib/payments');
 
 function createApp({ sessionStore } = {}) {
   limiters.init();
@@ -76,6 +78,11 @@ function createApp({ sessionStore } = {}) {
     res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'starting', db: ready });
   });
 
+  // ---- Razorpay webhook: needs the RAW body for signature checks; no session/CSRF (HMAC-authenticated) ----
+  app.post('/webhooks/razorpay', express.raw({ type: '*/*', limit: '1mb' }), (req, res, next) => {
+    require('./controllers/bookings').webhook(req, res).catch(next);
+  });
+
   // ---- Body parsing + input hardening ----
   app.use(express.urlencoded({ extended: true, limit: '100kb', parameterLimit: 200 }));
   app.use(express.json({ limit: '100kb' }));
@@ -102,6 +109,12 @@ function createApp({ sessionStore } = {}) {
   app.use(passport.initialize());
   app.use(passport.session());
   app.use(flash());
+  // After a password reset, end every session that logged in before the change.
+  app.use((req, res, next) => {
+    const changed = req.user && req.user.passwordChangedAt && new Date(req.user.passwordChangedAt).getTime();
+    if (!changed || req.authViaJwt || (req.session.authAt && req.session.authAt >= changed)) return next();
+    return req.logout(() => next());
+  });
   app.use(csrf);
 
   // ---- View locals ----
@@ -112,6 +125,9 @@ function createApp({ sessionStore } = {}) {
       appName: config.appName,
       mapTiles: config.map,
       showDemoLogins: !config.isProd || config.demoMode,
+      googleEnabled: config.google.enabled,
+      paymentsEnabled: payments.enabled,
+      needsEmailVerify: Boolean(user && mailer.enabled && !user.emailVerified),
       currentUser: user,
       wishlistSet: new Set((user?.wishlist || []).map(String)),
       // Read flash only if this visitor already has one: calling req.flash() on an empty session

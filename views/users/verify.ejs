@@ -1,0 +1,13 @@
+<% layout('layouts/boilerplate') -%>
+<div class="container py-5" style="max-width: 520px">
+  <div class="panel p-4 text-center stagger">
+    <div class="empty-state p-0 mb-2"><div class="icon"><i class="bi bi-envelope-check"></i></div></div>
+    <h1 class="h3 fw-800 tracking-tight">Confirm your email</h1>
+    <p class="text-muted">We sent a confirmation link to <b class="text-dark"><%= currentUser.email %></b>. Click it to start booking and hosting. The link expires in 24 hours.</p>
+    <form action="/verify-email/resend" method="POST" class="d-inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-sun px-4" type="submit" data-loading-text="Sending…">Send a new link</button>
+    </form>
+    <p class="small text-muted mt-3 mb-0">Can't find it? Check your spam or promotions folder.</p>
+  </div>
+</div>

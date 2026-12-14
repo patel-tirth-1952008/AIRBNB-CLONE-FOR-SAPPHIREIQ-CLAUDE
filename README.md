@@ -63,6 +63,17 @@ Covers: CSRF, security headers, NoSQL injection, brute-force lockout, search, pr
 
 ---
 
+## Payments, email & Google sign-in (optional)
+
+Each integration switches on only when its keys are set (see `.env.example`); without them the app works exactly as before.
+
+| Feature | Provider (free tier) | What it does |
+|---|---|---|
+| Payments | Razorpay **test mode** | Reserve → dates held for 15 min → Razorpay Checkout → booking confirmed only after the payment signature (or signed webhook) is verified. Unpaid holds expire; late payments are re-held or refunded; cancelling a paid stay refunds it in full. |
+| Email verification & password reset | Brevo | Sign-up sends a confirmation link (booking/hosting need a confirmed email); "Forgot password?" sends a single-use 30-minute link that also signs out other sessions and revokes API tokens. Tokens are stored hashed. |
+| Booking emails | Brevo | Guest and host are emailed on confirmation and cancellation (with refund info). |
+| Google sign-in | Google Cloud OAuth | "Continue with Google"; links to an existing account only when Google says the email is verified. |
+
 ## Architecture
 
 ```

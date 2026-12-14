@@ -14,6 +14,7 @@
       <% if (errors && errors.length) { %>
         <div class="alert alert-danger rounded-xl border-0 py-2 d-flex gap-2" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><div><% errors.forEach((e) => { %><div><%= e %></div><% }) %></div></div>
       <% } %>
+      <%- include('../partials/google-button') %>
       <form action="/signup" method="POST" class="needs-validation" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="role-pick mb-3">

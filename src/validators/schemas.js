@@ -37,14 +37,16 @@ const booking = Joi.object({
   guests: Joi.number().integer().min(1).max(32).required(),
 });
 
+const passwordRule = Joi.string().min(8).max(128)
+  .pattern(/[A-Za-z]/, 'letter').pattern(/\d/, 'number')
+  .messages({ 'string.pattern.name': 'Password must contain at least one letter and one number.' });
+
 const signup = Joi.object({
   name: text(2, 60).required(),
   username: Joi.string().trim().lowercase().pattern(/^[a-z0-9_.]{3,30}$/).required()
     .messages({ 'string.pattern.base': 'Username must be 3-30 characters: letters, numbers, "_" or "."' }),
   email: Joi.string().trim().lowercase().email({ tlds: { allow: false } }).max(254).required(),
-  password: Joi.string().min(8).max(128)
-    .pattern(/[A-Za-z]/, 'letter').pattern(/\d/, 'number').required()
-    .messages({ 'string.pattern.name': 'Password must contain at least one letter and one number.' }),
+  password: passwordRule.required(),
   role: Joi.string().valid('guest', 'host').default('guest'),
 });
 
@@ -76,4 +78,4 @@ function validate(schema, data) {
   return { value };
 }
 
-module.exports = { listing, review, booking, signup, login, search, validate };
+module.exports = { listing, review, booking, signup, login, search, validate, passwordRule };

@@ -15,6 +15,7 @@
       <% if (errors && errors.length) { %>
         <div class="alert alert-danger rounded-xl border-0 py-2 d-flex gap-2" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><div><% errors.forEach((e) => { %><div><%= e %></div><% }) %></div></div>
       <% } %>
+      <%- include('../partials/google-button') %>
       <form action="/login" method="POST" class="needs-validation" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="form-floating mb-3">
@@ -28,6 +29,7 @@
           <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 pw-toggle" data-target="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
           <div class="invalid-feedback">Enter your password.</div>
         </div>
+        <div class="text-end mb-3"><a href="/forgot" class="small fw-semibold text-dark text-decoration-underline">Forgot password?</a></div>
         <button class="btn btn-sun w-100 py-3" type="submit" data-loading-text="Logging in…">Log in</button>
       </form>
       <p class="text-center text-muted mt-4 mb-0">New to SunStay? <a href="/signup" class="fw-bold text-dark text-decoration-underline">Create an account</a></p>

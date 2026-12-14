@@ -64,6 +64,18 @@ async function isReviewAuthor(req, _res, next) {
   return next();
 }
 
+/**
+ * Booking and hosting need a confirmed email — but only when real emails can be sent
+ * (otherwise accounts start verified and this is a no-op).
+ */
+function requireVerified(req, res, next) {
+  const mailer = require('../lib/mailer');
+  if (!mailer.enabled || !req.user || req.user.emailVerified) return next();
+  if (wantsJson(req)) return next(AppError.forbidden('Please confirm your email address first.'));
+  req.flash('info', 'Please confirm your email address first — check your inbox, or send a new link below.');
+  return res.redirect('/verify-email');
+}
+
 // ---------- JWT (stateless API auth) ----------
 async function signToken(user) {
   const fresh = await User.findById(user._id).select('+tokenVersion').lean();
@@ -94,4 +106,4 @@ async function apiAuth(req, _res, next) {
   }
 }
 
-module.exports = { isLoggedIn, isGuestOnly, requireRole, validId, isListingOwner, isReviewAuthor, signToken, apiAuth, safeReturnTo, wantsJson };
+module.exports = { isLoggedIn, isGuestOnly, requireRole, requireVerified, validId, isListingOwner, isReviewAuthor, signToken, apiAuth, safeReturnTo, wantsJson };

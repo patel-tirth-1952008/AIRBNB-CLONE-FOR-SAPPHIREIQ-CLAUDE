@@ -15,6 +15,25 @@ passport.use(
   }),
 );
 
+// Google sign-in (only when GOOGLE_CLIENT_ID/SECRET are configured).
+const config = require('./index');
+if (config.google.enabled) {
+  const { Strategy: GoogleStrategy } = require('passport-google-oauth20');
+  const authService = require('../services/authService');
+  passport.use(new GoogleStrategy({
+    clientID: config.google.clientId,
+    clientSecret: config.google.clientSecret,
+    callbackURL: `${config.appUrl}/auth/google/callback`,
+    state: true, // CSRF protection for the OAuth redirect (stored in the session)
+  }, async (_accessToken, _refreshToken, profile, done) => {
+    try {
+      return done(null, await authService.findOrCreateGoogleUser(profile));
+    } catch (err) {
+      return done(err);
+    }
+  }));
+}
+
 passport.serializeUser((user, done) => done(null, String(user._id)));
 
 passport.deserializeUser(async (id, done) => {

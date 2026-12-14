@@ -14,10 +14,11 @@ const hostController = require('../controllers/host');
 const wishlist = require('../controllers/wishlist');
 const schemas = require('../validators/schemas');
 const AppError = require('../lib/AppError');
-const { isLoggedIn, requireRole, validId, isListingOwner, isReviewAuthor, signToken, apiAuth } = require('../middleware/auth');
+const { isLoggedIn, requireRole, requireVerified, validId, isListingOwner, isReviewAuthor, signToken, apiAuth } = require('../middleware/auth');
 const { verifyDeferred } = require('../middleware/csrf');
 const { idempotent } = require('../middleware/idempotency');
 const upload = require('../middleware/upload');
+const payments = require('../lib/payments');
 const limiters = require('../middleware/rateLimiters');
 
 const router = express.Router();
@@ -63,7 +64,7 @@ router.get('/listings/:id', validId(), publicCache(30), async (req, res) => {
   res.json(detail);
 });
 
-router.post('/listings', noStore, isLoggedIn, requireRole('host', 'admin'), upload.images(), verifyDeferred, idempotent, async (req, res) => {
+router.post('/listings', noStore, isLoggedIn, requireRole('host', 'admin'), requireVerified, upload.images(), verifyDeferred, idempotent, async (req, res) => {
   const value = parse(schemas.listing, req.body);
   const listing = await listingService.create(value, req.files, req.user);
   res.status(201).json({ listing });
@@ -93,17 +94,26 @@ router.post('/listings/:id/quote', validId(), noStore, async (req, res) => {
   res.json({ available, pricing: q.pricing });
 });
 
-router.post('/listings/:id/bookings', validId(), noStore, isLoggedIn, (req, res, next) => limiters.write(req, res, next), idempotent, async (req, res) => {
+router.post('/listings/:id/bookings', validId(), noStore, isLoggedIn, requireVerified, (req, res, next) => limiters.write(req, res, next), idempotent, async (req, res) => {
   const input = parse(schemas.booking, req.body);
   const { booking, replayed } = await bookingService.create({
     listingId: req.params.id, guest: req.user, input, idempotencyKey: req.get('idempotency-key') || req.body._idem,
   });
-  res.status(replayed ? 200 : 201).json({ booking });
+  const payment = booking.status === 'pending' && booking.payment?.orderId
+    ? { provider: 'razorpay', keyId: payments.keyId, orderId: booking.payment.orderId, amount: Math.round(booking.pricing.total * 100), currency: 'INR', holdExpiresAt: booking.holdExpiresAt }
+    : undefined;
+  res.status(replayed ? 200 : 201).json({ booking, ...(payment && { payment }) });
 });
 
 router.get('/bookings', noStore, isLoggedIn, async (req, res) => {
   const bookings = await Booking.find({ guest: req.user._id }).populate('listing', 'title location country').sort({ checkIn: -1 }).limit(100).lean({ virtuals: true });
   res.json({ bookings });
+});
+
+router.post('/bookings/:id/pay/verify', validId(), noStore, isLoggedIn, async (req, res) => {
+  const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body || {};
+  if (![orderId, paymentId, signature].every((v) => typeof v === 'string' && /^[A-Za-z0-9_]{1,100}$/.test(v))) throw AppError.badRequest('Invalid payment details.');
+  res.json({ booking: await bookingService.confirmPayment({ bookingId: req.params.id, orderId, paymentId, signature, source: 'checkout', user: req.user }) });
 });
 
 router.post('/bookings/:id/cancel', validId(), noStore, isLoggedIn, async (req, res) => {

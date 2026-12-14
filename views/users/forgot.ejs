@@ -1,0 +1,25 @@
+<% layout('layouts/boilerplate') -%>
+<div class="container py-5" style="max-width: 460px">
+  <div class="panel p-4 stagger">
+    <div class="feature mb-2"><i class="bi bi-key"></i></div>
+    <% if (sent) { %>
+      <h1 class="h3 fw-800 tracking-tight">Check your inbox</h1>
+      <p class="text-muted"><%= message %></p>
+      <p class="small text-muted mb-0">Didn't get it? Check spam, or <a href="/forgot" class="fw-semibold text-dark text-decoration-underline">try again</a>.</p>
+    <% } else { %>
+      <h1 class="h3 fw-800 tracking-tight">Forgot your password?</h1>
+      <p class="text-muted">Enter the email you signed up with and we'll send you a link to choose a new one.</p>
+      <% if (errors.length) { %><div class="alert alert-danger rounded-xl border-0 py-2"><%= errors.join(' ') %></div><% } %>
+      <form action="/forgot" method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="form-floating mb-3">
+          <input type="email" class="form-control" id="email" name="email" placeholder="you@example.com" autocomplete="email" required maxlength="254" autofocus>
+          <label for="email">Email</label>
+          <div class="invalid-feedback">Enter a valid email.</div>
+        </div>
+        <button class="btn btn-sun w-100 py-3" type="submit" data-loading-text="Sending…">Send reset link</button>
+      </form>
+    <% } %>
+    <p class="text-center small mt-4 mb-0"><a href="/login" class="fw-semibold text-dark"><i class="bi bi-arrow-left"></i> Back to log in</a></p>
+  </div>
+</div>

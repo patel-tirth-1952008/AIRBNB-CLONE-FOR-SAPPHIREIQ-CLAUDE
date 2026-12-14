@@ -1,5 +1,5 @@
 <% layout('layouts/boilerplate') -%>
-<% const l = booking.listing; const img = l && l.images && l.images[0] ? sized(l.images[0].url, 900) : '/img/placeholder.svg'; const cancelled = booking.status === 'cancelled'; %>
+<% const l = booking.listing; const img = l && l.images && l.images[0] ? sized(l.images[0].url, 900) : '/img/placeholder.svg'; const cancelled = booking.status === 'cancelled' || booking.status === 'expired'; const pending = booking.status === 'pending'; const pay = booking.payment || {}; %>
 <div class="bg-soft py-5">
   <div class="container" style="max-width: 760px">
     <a href="<%= isGuest ? '/trips' : '/host' %>" class="text-muted small fw-semibold"><i class="bi bi-arrow-left"></i> <%= isGuest ? 'All trips' : 'Dashboard' %></a>
@@ -7,8 +7,8 @@
       <div class="top d-flex align-items-center gap-3" style="<%= cancelled ? 'background:linear-gradient(135deg,#eee,#ddd)' : '' %>">
         <div class="check" style="<%= cancelled ? 'color:#b42318' : '' %>"><i class="bi <%= cancelled ? 'bi-x-lg' : 'bi-check-lg' %>"></i></div>
         <div>
-          <div class="small fw-bold text-uppercase" style="letter-spacing:.08em"><%= cancelled ? 'Cancelled' : 'Reservation confirmed' %></div>
-          <h1 class="h3 fw-800 mb-0"><%= cancelled ? 'This trip was cancelled' : (isGuest ? "You're going to " + (l ? l.location : 'your stay') + '!' : `${booking.guest.name} is coming`) %></h1>
+          <div class="small fw-bold text-uppercase" style="letter-spacing:.08em"><%= booking.status === 'expired' ? 'Payment window closed' : cancelled ? 'Cancelled' : pending ? 'Awaiting payment' : 'Reservation confirmed' %></div>
+          <h1 class="h3 fw-800 mb-0"><%= booking.status === 'expired' ? 'These dates were released' : cancelled ? 'This trip was cancelled' : pending ? 'Almost there — complete your payment' : (isGuest ? "You're going to " + (l ? l.location : 'your stay') + '!' : `${booking.guest.name} is coming`) %></h1>
         </div>
       </div>
       <div class="p-4">
@@ -34,10 +34,20 @@
           <div class="line"><span>Service fee</span><span><%= fmt.money(booking.pricing.serviceFee) %></span></div>
           <div class="line total"><span>Total (<%= fmt.currency %>)</span><span><%= fmt.money(booking.pricing.total) %></span></div>
         </div>
+        <% if (pay.provider === 'razorpay') { %>
+          <p class="small mt-3 mb-0">
+            <% if (pay.status === 'paid') { %><i class="bi bi-check-circle-fill text-success"></i> Paid via Razorpay<% if (pay.paidAt) { %> on <%= fmt.date(pay.paidAt) %><% } %><% } %>
+            <% if (pay.status === 'refunded') { %><i class="bi bi-arrow-repeat text-success"></i> Fully refunded — usually arrives within 5–7 working days<% } %>
+            <% if (pay.status === 'refund_failed') { %><i class="bi bi-exclamation-triangle text-danger"></i> Refund pending — our team will process it manually<% } %>
+          </p>
+        <% } %>
+        <% if (pending && isGuest) { %>
+          <a href="/trips/<%= booking._id %>/pay" class="btn btn-sun w-100 mt-3">Complete payment</a>
+        <% } %>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
           <span class="small text-muted">Confirmation code <b class="text-dark font-monospace"><%= String(booking._id).slice(-8).toUpperCase() %></b></span>
           <% if (canCancel) { %>
-            <form action="/trips/<%= booking._id %>/cancel" method="POST" data-confirm="Cancel this reservation? The nights will be released to other guests.">
+            <form action="/trips/<%= booking._id %>/cancel" method="POST" data-confirm="<%= pay.status === 'paid' ? 'Cancel this reservation? You will get a full refund and the nights will be released.' : 'Cancel this reservation? The nights will be released to other guests.' %>">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <input type="hidden" name="_idem" value="<%= idem() %>">
               <button class="btn btn-ghost text-danger" type="submit" data-loading-text="Cancelling…"><i class="bi bi-x-circle me-1"></i>Cancel reservation</button>
