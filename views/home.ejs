@@ -8,7 +8,7 @@
   <div class="blob b3" aria-hidden="true"></div>
   <div class="container-xl position-relative">
     <div class="stagger" style="max-width: 760px">
-      <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-4 fw-semibold"><i class="bi bi-stars text-sun me-1"></i> <%= total %>+ handpicked stays worldwide</span>
+      <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-4 fw-semibold"><i class="bi bi-stars text-sun me-1"></i> <%= total > 0 ? `${total} handpicked stays worldwide` : 'New stays arriving soon' %></span>
       <h1 class="mb-4">Find your place <br class="d-none d-md-block">in the <span class="hl">sun.</span></h1>
       <p class="lead mb-5">Beach villas, mountain cabins and city lofts — hosted by locals, protected by instant confirmation and verified reviews.</p>
     </div>

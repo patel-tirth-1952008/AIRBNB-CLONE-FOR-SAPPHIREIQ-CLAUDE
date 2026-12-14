@@ -1,7 +1,9 @@
 <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false">
+  <%# Read the flash arrays as plain variables: inside ejs-mate layouts `locals` is not the data object. %>
   <% const kinds = { success: 'bi-check-circle-fill', error: 'bi-exclamation-octagon-fill', info: 'bi-info-circle-fill' }; %>
+  <% const flashes = { success: typeof success !== 'undefined' ? success : [], error: typeof error !== 'undefined' ? error : [], info: typeof info !== 'undefined' ? info : [] }; %>
   <% for (const kind of Object.keys(kinds)) { %>
-    <% for (const msg of (locals[kind] || [])) { %>
+    <% for (const msg of (Array.isArray(flashes[kind]) ? flashes[kind] : [])) { %>
       <div class="toast-sun <%= kind %>" role="<%= kind === 'error' ? 'alert' : 'status' %>">
         <i class="bi <%= kinds[kind] %> ti"></i>
         <div><%= msg %></div>

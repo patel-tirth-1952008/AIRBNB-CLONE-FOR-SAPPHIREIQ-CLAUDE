@@ -317,6 +317,15 @@ describe('SunStay', () => {
     assert.doesNotMatch(res.text, /already registered/i);
   });
 
+  test('flash messages are shown to the user once', async () => {
+    const agent = request.agent(app);
+    await agent.get('/wishlist'); // members-only -> redirect with "Please log in to continue."
+    const first = await agent.get('/login');
+    assert.match(first.text, /toast-sun error[\s\S]*Please log in to continue/);
+    const again = await agent.get('/login');
+    assert.doesNotMatch(again.text, /Please log in to continue/);
+  });
+
   test('stored XSS payloads are stripped from text fields', async () => {
     const schemas = require('../src/validators/schemas');
     const { value } = schemas.validate(schemas.review, { rating: 5, comment: '<script>alert(1)</script>Great <b>stay</b>', booking: '0123456789abcdef01234567' });
