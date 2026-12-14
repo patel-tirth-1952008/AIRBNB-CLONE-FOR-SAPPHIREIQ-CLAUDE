@@ -1,0 +1,95 @@
+<%# Shared create/edit form. `form` holds current values, `existing` the saved images (edit only). %>
+<% const v = (k, d = '') => (form && form[k] !== undefined && form[k] !== null ? form[k] : d); const am = [].concat(v('amenities', [])); %>
+<% if (errors && errors.length) { %>
+  <div class="alert alert-danger rounded-xl border-0 d-flex gap-2" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><div><% errors.forEach((e) => { %><div><%= e %></div><% }) %></div></div>
+<% } %>
+<form action="<%= action %>" method="POST" enctype="multipart/form-data" class="needs-validation" novalidate id="listingForm">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="_idem" value="<%= idem() %>">
+
+  <div class="form-section">
+    <h2>Which of these best describes your place?</h2>
+    <div class="row g-2 mt-2">
+      <% CATEGORIES.forEach((c) => { const [label, icon] = LABELS.categories[c]; %>
+        <div class="col-6 col-md-4 col-lg-3 cat-radio">
+          <input type="radio" name="category" id="cat-<%= c %>" value="<%= c %>" <%= v('category') === c ? 'checked' : '' %> required>
+          <label for="cat-<%= c %>"><i class="bi <%= icon %>"></i><%= label %></label>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Describe it</h2>
+    <div class="mb-3">
+      <label class="form-label" for="title">Title</label>
+      <input class="form-control" id="title" name="title" value="<%= v('title') %>" minlength="5" maxlength="100" required placeholder="Sunlit cliffside villa with infinity pool">
+      <div class="invalid-feedback">Give your place a title (5–100 characters).</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label d-flex justify-content-between" for="description"><span>Description</span><span class="text-muted fw-normal small"><span id="descCount">0</span>/5000</span></label>
+      <textarea class="form-control" id="description" name="description" rows="6" minlength="20" maxlength="5000" required placeholder="What makes your place special? Mention the view, the neighbourhood, the bed…"><%= v('description') %></textarea>
+      <div class="invalid-feedback">Please write at least 20 characters.</div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Where is it?</h2>
+    <div class="row g-3 mt-1">
+      <div class="col-md-7"><label class="form-label" for="location">City / area</label><input class="form-control" id="location" name="location" value="<%= v('location') %>" maxlength="120" required placeholder="Calangute, Goa"><div class="invalid-feedback">Location is required.</div></div>
+      <div class="col-md-5"><label class="form-label" for="country">Country</label><input class="form-control" id="country" name="country" value="<%= v('country') %>" maxlength="60" required placeholder="India"><div class="invalid-feedback">Country is required.</div></div>
+    </div>
+    <p class="small text-muted mt-2 mb-0"><i class="bi bi-pin-map"></i> We place it on the map automatically from the location.</p>
+  </div>
+
+  <div class="form-section">
+    <h2>Basics & pricing</h2>
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-md-3"><label class="form-label" for="maxGuests">Guests</label><input type="number" class="form-control" id="maxGuests" name="maxGuests" min="1" max="32" value="<%= v('maxGuests', 2) %>" required></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="bedrooms">Bedrooms</label><input type="number" class="form-control" id="bedrooms" name="bedrooms" min="0" max="50" value="<%= v('bedrooms', 1) %>" required></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="beds">Beds</label><input type="number" class="form-control" id="beds" name="beds" min="1" max="50" value="<%= v('beds', 1) %>" required></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="baths">Bathrooms</label><input type="number" class="form-control" id="baths" name="baths" min="0" max="50" step="0.5" value="<%= v('baths', 1) %>" required></div>
+      <div class="col-md-6"><label class="form-label" for="price">Price per night (<%= fmt.currency %>)</label><input type="number" class="form-control form-control-lg fw-bold" id="price" name="price" min="1" max="1000000" step="1" value="<%= v('price') %>" required><div class="invalid-feedback">Enter a nightly price.</div></div>
+      <div class="col-md-6"><label class="form-label" for="cleaningFee">Cleaning fee (<%= fmt.currency %>)</label><input type="number" class="form-control form-control-lg" id="cleaningFee" name="cleaningFee" min="0" max="100000" step="1" value="<%= v('cleaningFee', 0) %>"></div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Amenities</h2>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <% AMENITIES.forEach((a) => { const [label, icon] = LABELS.amenities[a]; %>
+        <span class="chip-check"><input type="checkbox" name="amenities" value="<%= a %>" id="am-<%= a %>" <%= am.includes(a) ? 'checked' : '' %>><label for="am-<%= a %>"><i class="bi <%= icon %>"></i><%= label %></label></span>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Photos</h2>
+    <p class="text-muted small">Up to 8 photos · JPG, PNG, WEBP or AVIF · max 6 MB each. Images are automatically optimised and stripped of location metadata.</p>
+    <% if (typeof existing !== 'undefined' && existing.length) { %>
+      <div class="previews mb-3" id="existing">
+        <% existing.forEach((img, i) => { const key = img.filename || img.url; %>
+          <div class="pv">
+            <img src="<%= sized(img.url, 320) %>" alt="Existing photo <%= i + 1 %>">
+            <% if (i === 0) { %><span class="cover">Cover</span><% } %>
+            <input type="checkbox" class="d-none" name="deleteImages" value="<%= key %>" id="del-<%= i %>">
+            <label class="x" for="del-<%= i %>" role="button" title="Remove photo" aria-label="Remove photo <%= i + 1 %>"><i class="bi bi-trash"></i></label>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+    <label class="dropzone d-block" id="dropzone" for="images">
+      <i class="bi bi-cloud-arrow-up"></i>
+      <div class="fw-bold mt-2">Drag photos here or click to browse</div>
+      <div class="small text-muted">The first photo becomes the cover</div>
+    </label>
+    <input type="file" class="d-none" id="images" name="images" accept="image/jpeg,image/png,image/webp,image/avif" multiple data-max="<%= 8 - ((typeof existing !== 'undefined' && existing.length) || 0) %>">
+    <div class="previews mt-3" id="previews"></div>
+    <div class="text-danger small fw-semibold mt-2" id="imgError" role="alert"></div>
+  </div>
+
+  <div class="sticky-actions d-flex justify-content-between align-items-center">
+    <a href="<%= cancelHref %>" class="btn btn-link text-dark fw-semibold">Cancel</a>
+    <button class="btn btn-sun px-5 py-3" type="submit" data-loading-text="<%= submitLoading %>"><%= submitLabel %></button>
+  </div>
+</form>

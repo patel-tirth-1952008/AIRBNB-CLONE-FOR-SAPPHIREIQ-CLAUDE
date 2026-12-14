@@ -1,0 +1,26 @@
+<% layout('layouts/boilerplate') -%>
+<section class="hero">
+  <div class="hero-rays" aria-hidden="true"></div>
+  <div class="blob sun" aria-hidden="true"></div>
+  <div class="container position-relative" style="max-width: 900px">
+    <div class="stagger">
+      <h1 class="mb-3">Host on SunStay.<br><span class="hl">Earn</span> from your space.</h1>
+      <p class="lead mb-4">List your place in minutes, set your own price, and manage every reservation from one dashboard.</p>
+      <% if (currentUser.isHost) { %>
+        <a href="/listings/new" class="btn btn-sun btn-lg px-4">Create a listing</a>
+      <% } else { %>
+        <form action="/host/become" method="POST" class="d-inline">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-sun btn-lg px-4" type="submit" data-loading-text="Setting things up…">Switch to hosting <i class="bi bi-arrow-right ms-1"></i></button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</section>
+<div class="container py-5" style="max-width: 1000px">
+  <div class="row g-4">
+    <div class="col-md-4 feature reveal"><i class="bi bi-camera"></i><h5 class="fw-bold">1. Show it off</h5><p class="text-muted">Upload photos — we optimise and deliver them fast over a global CDN.</p></div>
+    <div class="col-md-4 feature reveal"><i class="bi bi-tag"></i><h5 class="fw-bold">2. Set your price</h5><p class="text-muted">Choose a nightly rate and cleaning fee. Change it whenever you like.</p></div>
+    <div class="col-md-4 feature reveal"><i class="bi bi-graph-up-arrow"></i><h5 class="fw-bold">3. Track earnings</h5><p class="text-muted">See bookings, nights and revenue update live in your host dashboard.</p></div>
+  </div>
+</div>

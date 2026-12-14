@@ -1,0 +1,104 @@
+<% layout('layouts/boilerplate') -%>
+<% block('head').append(`<link rel="stylesheet" href="${asset('/vendor/flatpickr/flatpickr.min.css')}"><link rel="stylesheet" href="${asset('/vendor/leaflet/leaflet.css')}">`) %>
+<% const activeFilters = (params.minPrice ? 1 : 0) + (params.maxPrice ? 1 : 0) + (params.amenities || []).length + (params.sort && params.sort !== 'recommended' ? 1 : 0); %>
+
+<div class="explore-bar">
+  <div class="container-xl">
+    <form id="searchForm" class="d-flex flex-wrap align-items-center gap-2 pt-3" role="search" action="/listings" method="GET">
+      <div class="search-card flex-grow-1 shadow-sm" style="max-width:720px;padding:.3rem">
+        <div class="field py-1">
+          <label for="q">Where</label>
+          <input id="q" name="q" value="<%= params.q || '' %>" placeholder="Search destinations" autocomplete="off" maxlength="100">
+        </div>
+        <div class="divider"></div>
+        <div class="field py-1">
+          <label for="dates">When</label>
+          <input id="dates" placeholder="Any week" readonly>
+          <input type="hidden" name="checkIn" id="checkIn" value="<%= params.checkIn || '' %>">
+          <input type="hidden" name="checkOut" id="checkOut" value="<%= params.checkOut || '' %>">
+        </div>
+        <div class="divider"></div>
+        <div class="field py-1">
+          <label for="guests">Who</label>
+          <input id="guests" name="guests" type="number" min="1" max="32" value="<%= params.guests || '' %>" placeholder="Guests">
+        </div>
+        <button class="btn btn-sun btn-icon align-self-center" style="width:44px;height:44px" type="submit" aria-label="Search" data-no-lock><i class="bi bi-search"></i></button>
+      </div>
+      <button type="button" class="filter-chip ms-auto" data-bs-toggle="modal" data-bs-target="#filtersModal">
+        <i class="bi bi-sliders"></i> Filters <span class="count <%= activeFilters ? '' : 'd-none' %>" id="filterCount"><%= activeFilters %></span>
+      </button>
+      <input type="hidden" name="category" id="category" value="<%= params.category || '' %>">
+
+      <!-- Filters modal (inside the form so its fields submit) -->
+      <div class="modal fade" id="filtersModal" tabindex="-1" aria-labelledby="filtersTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+          <div class="modal-content rounded-xl border-0">
+            <div class="modal-header">
+              <h5 class="modal-title fw-bold mx-auto" id="filtersTitle">Filters</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4">
+              <h6 class="fw-bold">Price per night</h6>
+              <div class="row g-3 mb-4">
+                <div class="col"><div class="form-floating"><input type="number" class="form-control" id="minPrice" name="minPrice" min="0" placeholder="Min" value="<%= params.minPrice || '' %>"><label for="minPrice">Minimum (<%= fmt.currency %>)</label></div></div>
+                <div class="col"><div class="form-floating"><input type="number" class="form-control" id="maxPrice" name="maxPrice" min="0" placeholder="Max" value="<%= params.maxPrice || '' %>"><label for="maxPrice">Maximum (<%= fmt.currency %>)</label></div></div>
+              </div>
+              <h6 class="fw-bold">Sort by</h6>
+              <select class="form-select mb-4" name="sort" id="sort">
+                <% [['recommended','Recommended'],['price_asc','Price: low to high'],['price_desc','Price: high to low'],['rating','Top rated'],['newest','Newest']].forEach(([v, t]) => { %>
+                  <option value="<%= v %>" <%= params.sort === v ? 'selected' : '' %>><%= t %></option>
+                <% }) %>
+              </select>
+              <h6 class="fw-bold">Amenities</h6>
+              <div class="d-flex flex-wrap gap-2">
+                <% AMENITIES.forEach((a) => { const [label, icon] = LABELS.amenities[a]; %>
+                  <span class="chip-check"><input type="checkbox" name="amenities" value="<%= a %>" id="am-<%= a %>" <%= (params.amenities || []).includes(a) ? 'checked' : '' %>><label for="am-<%= a %>"><i class="bi <%= icon %>"></i><%= label %></label></span>
+                <% }) %>
+              </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+              <button type="button" class="btn btn-link text-dark fw-semibold" id="clearFilters">Clear all</button>
+              <button type="button" class="btn btn-ink px-4" data-bs-dismiss="modal" id="applyFilters">Show stays</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="cat-bar mt-2" id="catBar" role="tablist" aria-label="Categories">
+      <button type="button" class="cat <%= !params.category ? 'active' : '' %>" data-cat=""><i class="bi bi-grid"></i>All</button>
+      <% CATEGORIES.forEach((c) => { const [label, icon] = LABELS.categories[c]; %>
+        <button type="button" class="cat <%= params.category === c ? 'active' : '' %>" data-cat="<%= c %>"><i class="bi <%= icon %>"></i><%= label %></button>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<div class="container-xl py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="mb-0 fw-semibold" id="resultCount" aria-live="polite"><%= results.total %> stay<%= results.total === 1 ? '' : 's' %><%= params.q ? ` in “${params.q}”` : '' %></p>
+  </div>
+  <div class="split" id="split">
+    <div>
+      <div class="listing-grid" id="grid" aria-busy="false">
+        <% results.items.forEach((l, i) => { %><%- include('../partials/card', { l, eager: i < 4 }) %><% }) %>
+      </div>
+      <div id="empty" class="empty-state <%= results.items.length ? 'd-none' : '' %>">
+        <div class="icon"><i class="bi bi-binoculars"></i></div>
+        <h5 class="fw-bold">No exact matches</h5>
+        <p class="text-muted">Try changing or removing some filters, or adjusting your dates.</p>
+        <a href="/listings" class="btn btn-ghost">Clear all filters</a>
+      </div>
+      <div id="sentinel" class="py-4 text-center" data-page="<%= results.page %>" data-pages="<%= results.pages %>">
+        <button class="btn btn-ghost <%= results.page < results.pages ? '' : 'd-none' %>" id="loadMore" type="button">Show more</button>
+      </div>
+    </div>
+    <div class="map-pane" id="mapPane"><div id="map" style="height:100%"></div></div>
+  </div>
+</div>
+
+<button class="btn btn-ink map-toggle px-4" id="mapToggle" type="button"><span>Show map</span> <i class="bi bi-map ms-1"></i></button>
+
+<script type="application/json" id="initialResults"><%- JSON.stringify(results).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="i18n"><%- JSON.stringify({ currency: fmt.currency, loggedIn: !!currentUser, wishlist: [...wishlistSet] }).replace(/</g, '\\u003c') %></script>
+<% block('scripts').append(`<script src="${asset('/vendor/flatpickr/flatpickr.min.js')}" defer></script><script src="${asset('/vendor/leaflet/leaflet.js')}" defer></script><script src="${asset('/js/explore.js')}" defer></script>`) %>

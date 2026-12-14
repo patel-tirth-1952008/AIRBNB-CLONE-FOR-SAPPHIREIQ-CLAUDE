@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*.local
+.env.production
+uploads/
+.mongo-data/
+coverage/
+*.log
+.DS_Store

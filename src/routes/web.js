@@ -1,0 +1,57 @@
+'use strict';
+const express = require('express');
+const listings = require('../controllers/listings');
+const reviews = require('../controllers/reviews');
+const bookings = require('../controllers/bookings');
+const users = require('../controllers/users');
+const host = require('../controllers/host');
+const wishlist = require('../controllers/wishlist');
+const { isLoggedIn, isGuestOnly, requireRole, validId, isListingOwner, isReviewAuthor } = require('../middleware/auth');
+const { verifyDeferred } = require('../middleware/csrf');
+const { idempotent } = require('../middleware/idempotency');
+const upload = require('../middleware/upload');
+const limiters = require('../middleware/rateLimiters');
+
+const router = express.Router();
+const hostOnly = [isLoggedIn, requireRole('host', 'admin')];
+const write = () => limiters.write;
+
+// Pages
+router.get('/', listings.home);
+
+// Auth
+router.get('/signup', isGuestOnly, users.signupForm);
+router.post('/signup', (req, res, next) => limiters.auth(req, res, next), isGuestOnly, users.signup);
+router.get('/login', isGuestOnly, users.loginForm);
+router.post('/login', (req, res, next) => limiters.auth(req, res, next), isGuestOnly, users.login);
+router.post('/logout', isLoggedIn, users.logout);
+
+// Listings
+router.get('/listings', listings.index);
+router.get('/listings/new', ...hostOnly, listings.newForm);
+router.post('/listings', ...hostOnly, (req, res, next) => write()(req, res, next), upload.images(), verifyDeferred, idempotent, listings.create);
+router.get('/listings/:id', validId(), listings.show);
+router.get('/listings/:id/edit', validId(), ...hostOnly, isListingOwner, listings.editForm);
+router.put('/listings/:id', validId(), ...hostOnly, (req, res, next) => write()(req, res, next), isListingOwner, upload.images(), verifyDeferred, idempotent, listings.update);
+router.post('/listings/:id/toggle', validId(), ...hostOnly, isListingOwner, listings.toggleActive);
+router.delete('/listings/:id', validId(), ...hostOnly, isListingOwner, listings.destroy);
+
+// Reviews (only guests with a completed stay — enforced in the service)
+router.post('/listings/:id/reviews', validId(), isLoggedIn, (req, res, next) => write()(req, res, next), idempotent, reviews.create);
+router.delete('/listings/:id/reviews/:reviewId', validId(), validId('reviewId'), isLoggedIn, isReviewAuthor, reviews.destroy);
+
+// Bookings
+router.post('/listings/:id/bookings', validId(), isLoggedIn, (req, res, next) => write()(req, res, next), idempotent, bookings.create);
+router.get('/trips', isLoggedIn, bookings.trips);
+router.get('/trips/:id', validId(), isLoggedIn, bookings.show);
+router.post('/trips/:id/cancel', validId(), isLoggedIn, idempotent, bookings.cancel);
+
+// Host
+router.get('/host', ...hostOnly, host.dashboard);
+router.get('/host/become', isLoggedIn, host.becomeForm);
+router.post('/host/become', isLoggedIn, host.become);
+
+// Wishlist
+router.get('/wishlist', isLoggedIn, wishlist.index);
+
+module.exports = router;

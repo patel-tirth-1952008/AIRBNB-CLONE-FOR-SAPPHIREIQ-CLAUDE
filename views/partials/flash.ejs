@@ -1,0 +1,12 @@
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false">
+  <% const kinds = { success: 'bi-check-circle-fill', error: 'bi-exclamation-octagon-fill', info: 'bi-info-circle-fill' }; %>
+  <% for (const kind of Object.keys(kinds)) { %>
+    <% for (const msg of (locals[kind] || [])) { %>
+      <div class="toast-sun <%= kind %>" role="<%= kind === 'error' ? 'alert' : 'status' %>">
+        <i class="bi <%= kinds[kind] %> ti"></i>
+        <div><%= msg %></div>
+        <button type="button" class="btn-close" aria-label="Dismiss"></button>
+      </div>
+    <% } %>
+  <% } %>
+</div>

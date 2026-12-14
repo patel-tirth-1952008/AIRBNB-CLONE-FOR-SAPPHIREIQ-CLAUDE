@@ -1,0 +1,53 @@
+<% layout('layouts/boilerplate') -%>
+<div class="auth-wrap">
+  <div class="auth-art">
+    <img src="https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?w=1400&q=70&auto=format&fit=crop" alt="" aria-hidden="true">
+    <div class="quote">
+      <h2 class="h4 fw-800 mb-2">Stay somewhere that feels like summer.</h2>
+      <p class="mb-0 text-muted">Join thousands of travellers and hosts. Free to sign up — no booking fees until you travel.</p>
+    </div>
+  </div>
+  <div class="auth-form">
+    <div class="inner stagger">
+      <h1 class="fw-800 tracking-tight mb-1">Create your account</h1>
+      <p class="text-muted mb-4">It's quick and free.</p>
+      <% if (errors && errors.length) { %>
+        <div class="alert alert-danger rounded-xl border-0 py-2 d-flex gap-2" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><div><% errors.forEach((e) => { %><div><%= e %></div><% }) %></div></div>
+      <% } %>
+      <form action="/signup" method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="role-pick mb-3">
+          <div><input type="radio" name="role" id="r-guest" value="guest" <%= form.role !== 'host' ? 'checked' : '' %>><label for="r-guest"><i class="bi bi-suitcase2 fs-4 text-sun"></i><div class="fw-bold mt-1">I want to travel</div><div class="small text-muted">Book stays</div></label></div>
+          <div><input type="radio" name="role" id="r-host" value="host" <%= form.role === 'host' ? 'checked' : '' %>><label for="r-host"><i class="bi bi-house-heart fs-4 text-sun"></i><div class="fw-bold mt-1">I want to host</div><div class="small text-muted">List my place</div></label></div>
+        </div>
+        <div class="form-floating mb-3">
+          <input class="form-control" id="name" name="name" value="<%= form.name || '' %>" placeholder="Full name" autocomplete="name" required minlength="2" maxlength="60">
+          <label for="name">Full name</label>
+          <div class="invalid-feedback">Please enter your name.</div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-sm-5 form-floating">
+            <input class="form-control" id="username" name="username" value="<%= form.username || '' %>" placeholder="username" autocomplete="username" required pattern="[A-Za-z0-9_.]{3,30}">
+            <label for="username">Username</label>
+            <div class="invalid-feedback">3–30 letters, numbers, _ or .</div>
+          </div>
+          <div class="col-sm-7 form-floating">
+            <input type="email" class="form-control" id="email" name="email" value="<%= form.email || '' %>" placeholder="you@example.com" autocomplete="email" required maxlength="254">
+            <label for="email">Email</label>
+            <div class="invalid-feedback">Enter a valid email.</div>
+          </div>
+        </div>
+        <div class="form-floating mb-1 position-relative">
+          <input type="password" class="form-control" id="password" name="password" placeholder="Password" autocomplete="new-password" required minlength="8" maxlength="128" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}">
+          <label for="password">Password</label>
+          <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 pw-toggle" data-target="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+          <div class="invalid-feedback">At least 8 characters with a letter and a number.</div>
+        </div>
+        <div class="pw-meter" aria-hidden="true"><span id="pwBar"></span></div>
+        <div class="small text-muted mt-1 mb-3" id="pwHint">Use 8+ characters with letters and numbers.</div>
+        <button class="btn btn-sun w-100 py-3" type="submit" data-loading-text="Creating your account…">Create account</button>
+      </form>
+      <p class="text-center text-muted mt-4 mb-0">Already have an account? <a href="/login" class="fw-bold text-dark text-decoration-underline">Log in</a></p>
+    </div>
+  </div>
+</div>

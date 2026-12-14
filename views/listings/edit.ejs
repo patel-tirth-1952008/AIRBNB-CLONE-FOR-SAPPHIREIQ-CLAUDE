@@ -1,0 +1,9 @@
+<% layout('layouts/boilerplate') -%>
+<div class="container py-5" style="max-width: 860px">
+  <div class="stagger mb-2">
+    <a href="/listings/<%= listing._id %>" class="text-muted small fw-semibold"><i class="bi bi-arrow-left"></i> Back to listing</a>
+    <h1 class="fw-800 tracking-tight mt-2">Edit “<%= listing.title %>”</h1>
+  </div>
+  <%- include('_form', { action: `/listings/${listing._id}?_method=PUT`, existing: listing.images, submitLabel: 'Save changes', submitLoading: 'Saving…', cancelHref: `/listings/${listing._id}` }) %>
+</div>
+<% block('scripts').append(`<script src="${asset('/js/listing-form.js')}" defer></script>`) %>

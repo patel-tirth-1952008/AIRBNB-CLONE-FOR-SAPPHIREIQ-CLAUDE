@@ -1,0 +1,34 @@
+# Full local stack: app + MongoDB (single-node replica set => transactions) + Redis.
+#   docker compose up --build      then   docker compose exec app node scripts/seed.js
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6379:6379"]
+  app:
+    build: .
+    environment:
+      NODE_ENV: production
+      APP_URL: http://localhost:3000
+      MONGO_URL: mongodb://mongo:27017/sunstay?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      MONGO_AUTO_INDEX: "true"
+      SEED_ALLOW_PRODUCTION: "true"
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET (32+ chars)}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars)}
+    ports: ["3000:3000"]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_started }
+volumes:
+  mongo-data:

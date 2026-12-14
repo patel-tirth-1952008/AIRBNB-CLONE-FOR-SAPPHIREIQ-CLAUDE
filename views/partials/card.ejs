@@ -1,0 +1,27 @@
+<%# Listing card. Mirrored client-side in public/js/explore.js (renderCard) — keep in sync. %>
+<% const imgs = (l.images && l.images.length ? l.images : [l.image]); const saved = wishlistSet.has(l.id); %>
+<a class="l-card" href="/listings/<%= l.id %>" data-id="<%= l.id %>">
+  <div class="media">
+    <div class="slides">
+      <% imgs.forEach((src, i) => { %>
+        <img src="<%= src %>" alt="<%= l.title %> photo <%= i + 1 %>" loading="<%= (typeof eager !== 'undefined' && eager && i === 0) ? 'eager' : 'lazy' %>" decoding="async" width="720" height="684">
+      <% }) %>
+    </div>
+    <% if (imgs.length > 1) { %>
+      <button type="button" class="nav-arrow prev" data-dir="-1" aria-label="Previous photo"><i class="bi bi-chevron-left"></i></button>
+      <button type="button" class="nav-arrow next" data-dir="1" aria-label="Next photo"><i class="bi bi-chevron-right"></i></button>
+      <div class="dots"><% imgs.forEach((_, i) => { %><span class="<%= i === 0 ? 'on' : '' %>"></span><% }) %></div>
+    <% } %>
+    <% if (l.avgRating >= 4.8 && l.reviewCount >= 2) { %><span class="badge-top">Guest favourite</span><% } %>
+    <button type="button" class="heart <%= saved ? 'saved' : '' %>" data-wish="<%= l.id %>" aria-pressed="<%= saved %>" aria-label="Save to wishlist"><i class="bi bi-heart"></i></button>
+  </div>
+  <div class="meta">
+    <div class="d-flex justify-content-between gap-2">
+      <div class="title"><%= l.location %>, <%= l.country %></div>
+      <% if (l.reviewCount) { %><span class="rating"><i class="bi bi-star-fill"></i><%= Number(l.avgRating).toFixed(2) %></span><% } else { %><span class="rating text-muted">New</span><% } %>
+    </div>
+    <div class="sub text-truncate"><%= l.title %></div>
+    <div class="sub"><%= l.bedrooms %> bedroom<%= l.bedrooms === 1 ? '' : 's' %> · <%= l.maxGuests %> guests</div>
+    <div class="price mt-1"><b><%= fmt.money(l.price) %></b> <span class="text-muted">night</span></div>
+  </div>
+</a>

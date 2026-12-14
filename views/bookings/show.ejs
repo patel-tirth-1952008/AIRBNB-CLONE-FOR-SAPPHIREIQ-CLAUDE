@@ -1,0 +1,50 @@
+<% layout('layouts/boilerplate') -%>
+<% const l = booking.listing; const img = l && l.images && l.images[0] ? sized(l.images[0].url, 900) : '/img/placeholder.svg'; const cancelled = booking.status === 'cancelled'; %>
+<div class="bg-soft py-5">
+  <div class="container" style="max-width: 760px">
+    <a href="<%= isGuest ? '/trips' : '/host' %>" class="text-muted small fw-semibold"><i class="bi bi-arrow-left"></i> <%= isGuest ? 'All trips' : 'Dashboard' %></a>
+    <div class="ticket mt-3 reveal in">
+      <div class="top d-flex align-items-center gap-3" style="<%= cancelled ? 'background:linear-gradient(135deg,#eee,#ddd)' : '' %>">
+        <div class="check" style="<%= cancelled ? 'color:#b42318' : '' %>"><i class="bi <%= cancelled ? 'bi-x-lg' : 'bi-check-lg' %>"></i></div>
+        <div>
+          <div class="small fw-bold text-uppercase" style="letter-spacing:.08em"><%= cancelled ? 'Cancelled' : 'Reservation confirmed' %></div>
+          <h1 class="h3 fw-800 mb-0"><%= cancelled ? 'This trip was cancelled' : (isGuest ? "You're going to " + (l ? l.location : 'your stay') + '!' : `${booking.guest.name} is coming`) %></h1>
+        </div>
+      </div>
+      <div class="p-4">
+        <div class="d-flex gap-3 align-items-center mb-4">
+          <img src="<%= img %>" alt="" class="rounded-3" style="width:110px;height:90px;object-fit:cover">
+          <div>
+            <a href="/listings/<%= l ? l._id : '' %>" class="fw-bold fs-5 text-dark"><%= l ? l.title : 'Listing removed' %></a>
+            <div class="text-muted small"><%= l ? `${l.location}, ${l.country}` : '' %> · Hosted by <%= booking.host.name %></div>
+          </div>
+        </div>
+        <div class="row g-3 text-center">
+          <div class="col-4"><div class="small text-muted fw-semibold">Check-in</div><div class="fw-bold"><%= fmt.date(booking.checkIn) %></div><div class="small text-muted">after 2:00 PM</div></div>
+          <div class="col-4"><div class="small text-muted fw-semibold">Checkout</div><div class="fw-bold"><%= fmt.date(booking.checkOut) %></div><div class="small text-muted">before 11:00 AM</div></div>
+          <div class="col-4"><div class="small text-muted fw-semibold">Guests</div><div class="fw-bold"><%= booking.guests %></div></div>
+        </div>
+      </div>
+      <div class="perf"></div>
+      <div class="p-4">
+        <h2 class="h6 fw-bold">Price details</h2>
+        <div class="breakdown">
+          <div class="line"><span><%= fmt.money(booking.pricing.nightly) %> × <%= booking.pricing.nights %> night<%= booking.pricing.nights === 1 ? '' : 's' %></span><span><%= fmt.money(booking.pricing.subtotal) %></span></div>
+          <% if (booking.pricing.cleaningFee) { %><div class="line"><span>Cleaning fee</span><span><%= fmt.money(booking.pricing.cleaningFee) %></span></div><% } %>
+          <div class="line"><span>Service fee</span><span><%= fmt.money(booking.pricing.serviceFee) %></span></div>
+          <div class="line total"><span>Total (<%= fmt.currency %>)</span><span><%= fmt.money(booking.pricing.total) %></span></div>
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+          <span class="small text-muted">Confirmation code <b class="text-dark font-monospace"><%= String(booking._id).slice(-8).toUpperCase() %></b></span>
+          <% if (canCancel) { %>
+            <form action="/trips/<%= booking._id %>/cancel" method="POST" data-confirm="Cancel this reservation? The nights will be released to other guests.">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="_idem" value="<%= idem() %>">
+              <button class="btn btn-ghost text-danger" type="submit" data-loading-text="Cancelling…"><i class="bi bi-x-circle me-1"></i>Cancel reservation</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

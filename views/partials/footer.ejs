@@ -1,0 +1,40 @@
+<footer class="site-footer mt-5">
+  <div class="container-xl py-5">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="brand mb-2"><span>Sun<b>Stay</b></span></div>
+        <p class="mb-0">Bright places to stay, hosted by real people. Book with confidence — every stay is protected against double-booking and every review comes from a verified guest.</p>
+      </div>
+      <div class="col-6 col-lg-2 offset-lg-2">
+        <h6 class="fw-bold text-dark">Explore</h6>
+        <ul class="list-unstyled d-grid gap-2 mb-0">
+          <li><a href="/listings">All stays</a></li>
+          <li><a href="/listings?category=beach">Beachfront</a></li>
+          <li><a href="/listings?category=mountains">Mountains</a></li>
+          <li><a href="/listings?category=city">Iconic cities</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6 class="fw-bold text-dark">Hosting</h6>
+        <ul class="list-unstyled d-grid gap-2 mb-0">
+          <li><a href="/host/become">Become a host</a></li>
+          <li><a href="/host">Host dashboard</a></li>
+          <li><a href="/listings/new">Create a listing</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6 class="fw-bold text-dark">Account</h6>
+        <ul class="list-unstyled d-grid gap-2 mb-0">
+          <li><a href="/trips">Trips</a></li>
+          <li><a href="/wishlist">Wishlist</a></li>
+          <li><a href="/login">Log in</a></li>
+        </ul>
+      </div>
+    </div>
+    <hr class="my-4">
+    <div class="d-flex flex-wrap justify-content-between gap-2 small">
+      <span>&copy; <%= new Date().getFullYear() %> <%= appName %> · A student capstone project</span>
+      <span><i class="bi bi-shield-check text-sun"></i> Secure checkout · <i class="bi bi-globe2"></i> English (IN) · <%= fmt.currency %></span>
+    </div>
+  </div>
+</footer>

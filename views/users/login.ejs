@@ -1,0 +1,39 @@
+<% layout('layouts/boilerplate') -%>
+<div class="auth-wrap">
+  <div class="auth-art">
+    <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1400&q=70&auto=format&fit=crop" alt="" aria-hidden="true">
+    <div class="quote">
+      <div class="text-sun mb-2"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+      <p class="fw-semibold mb-2">“Booked a beach house in two minutes and it was exactly like the photos. Waking up to that view was unreal.”</p>
+      <div class="small text-muted">— Aanya, stayed in Goa</div>
+    </div>
+  </div>
+  <div class="auth-form">
+    <div class="inner stagger">
+      <h1 class="fw-800 tracking-tight mb-1">Welcome back</h1>
+      <p class="text-muted mb-4">Log in to book stays and manage your trips.</p>
+      <% if (errors && errors.length) { %>
+        <div class="alert alert-danger rounded-xl border-0 py-2 d-flex gap-2" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><div><% errors.forEach((e) => { %><div><%= e %></div><% }) %></div></div>
+      <% } %>
+      <form action="/login" method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="form-floating mb-3">
+          <input class="form-control" id="identifier" name="identifier" value="<%= form.identifier || '' %>" placeholder="you@example.com" autocomplete="username" required autofocus maxlength="254">
+          <label for="identifier">Email or username</label>
+          <div class="invalid-feedback">Enter your email or username.</div>
+        </div>
+        <div class="form-floating mb-3 position-relative">
+          <input type="password" class="form-control" id="password" name="password" placeholder="Password" autocomplete="current-password" required maxlength="128">
+          <label for="password">Password</label>
+          <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 pw-toggle" data-target="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+          <div class="invalid-feedback">Enter your password.</div>
+        </div>
+        <button class="btn btn-sun w-100 py-3" type="submit" data-loading-text="Logging in…">Log in</button>
+      </form>
+      <p class="text-center text-muted mt-4 mb-0">New to SunStay? <a href="/signup" class="fw-bold text-dark text-decoration-underline">Create an account</a></p>
+      <% if (process.env.NODE_ENV !== 'production') { %>
+        <div class="panel bg-sun-50 mt-4 small"><i class="bi bi-info-circle me-1"></i><b>Demo accounts</b> (dev seed): <code>guest@sunstay.dev</code> / <code>host@sunstay.dev</code> — password <code>Password123</code></div>
+      <% } %>
+    </div>
+  </div>
+</div>

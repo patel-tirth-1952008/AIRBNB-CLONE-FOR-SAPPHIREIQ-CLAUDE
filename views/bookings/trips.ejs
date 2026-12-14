@@ -1,0 +1,45 @@
+<% layout('layouts/boilerplate') -%>
+<% const tripCard = (b, kind) => { const img = b.listing && b.listing.images && b.listing.images[0] ? sized(b.listing.images[0].url, 320) : '/img/placeholder.svg'; return { img, kind }; }; %>
+<div class="container-xl py-5">
+  <h1 class="fw-800 tracking-tight mb-4">Trips</h1>
+  <ul class="nav nav-pills nav-pills-sun gap-2 mb-4" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#t-up" type="button" role="tab">Upcoming <span class="badge text-bg-light ms-1"><%= upcoming.length %></span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#t-past" type="button" role="tab">Past <span class="badge text-bg-light ms-1"><%= past.length %></span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#t-can" type="button" role="tab">Cancelled <span class="badge text-bg-light ms-1"><%= cancelled.length %></span></button></li>
+  </ul>
+  <div class="tab-content">
+    <% [['t-up', upcoming, 'upcoming', 'No trips booked… yet!', 'Time to dust off your bags and start planning your next adventure.'],
+        ['t-past', past, 'done', 'No past trips', 'Your completed stays will show up here.'],
+        ['t-can', cancelled, 'cancelled', 'Nothing cancelled', 'Good news — all your plans are on.']].forEach(([id, list, kind, emptyTitle, emptyText], idx) => { %>
+      <div class="tab-pane fade <%= idx === 0 ? 'show active' : '' %>" id="<%= id %>" role="tabpanel">
+        <% if (!list.length) { %>
+          <div class="empty-state panel">
+            <div class="icon"><i class="bi <%= kind === 'upcoming' ? 'bi-suitcase2' : kind === 'done' ? 'bi-clock-history' : 'bi-emoji-smile' %>"></i></div>
+            <h5 class="fw-bold"><%= emptyTitle %></h5><p class="text-muted"><%= emptyText %></p>
+            <% if (kind === 'upcoming') { %><a href="/listings" class="btn btn-sun">Start searching</a><% } %>
+          </div>
+        <% } else { %>
+          <div class="row g-3 stagger">
+            <% list.forEach((b) => { const t = tripCard(b, kind); %>
+              <div class="col-md-6">
+                <a class="trip-card" href="/trips/<%= b._id %>">
+                  <img src="<%= t.img %>" alt="" loading="lazy">
+                  <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex justify-content-between gap-2">
+                      <div class="fw-bold text-truncate"><%= b.listing ? b.listing.title : 'Listing removed' %></div>
+                      <span class="status-pill <%= kind %>"><%= kind === 'done' ? 'Completed' : kind === 'upcoming' ? 'Confirmed' : 'Cancelled' %></span>
+                    </div>
+                    <div class="small text-muted"><%= b.listing ? `${b.listing.location}, ${b.listing.country}` : '' %></div>
+                    <div class="small mt-2"><i class="bi bi-calendar3 me-1"></i><%= fmt.shortDate(b.checkIn) %> – <%= fmt.date(b.checkOut) %> · <%= b.pricing.nights %> night<%= b.pricing.nights === 1 ? '' : 's' %></div>
+                    <div class="small fw-bold mt-1"><%= fmt.money(b.pricing.total) %></div>
+                    <% if (kind === 'done' && b.listing) { %><span class="small text-sun fw-semibold">Leave a review →</span><% } %>
+                  </div>
+                </a>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+</div>

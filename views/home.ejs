@@ -1,0 +1,103 @@
+<% layout('layouts/boilerplate') -%>
+<% block('head').append(`<link rel="stylesheet" href="${asset('/vendor/flatpickr/flatpickr.min.css')}">`) %>
+
+<section class="hero">
+  <div class="hero-rays" aria-hidden="true"></div>
+  <div class="blob sun" aria-hidden="true"></div>
+  <div class="blob b2" aria-hidden="true"></div>
+  <div class="blob b3" aria-hidden="true"></div>
+  <div class="container-xl position-relative">
+    <div class="stagger" style="max-width: 760px">
+      <span class="badge rounded-pill text-bg-light border px-3 py-2 mb-4 fw-semibold"><i class="bi bi-stars text-sun me-1"></i> <%= total %>+ handpicked stays worldwide</span>
+      <h1 class="mb-4">Find your place <br class="d-none d-md-block">in the <span class="hl">sun.</span></h1>
+      <p class="lead mb-5">Beach villas, mountain cabins and city lofts — hosted by locals, protected by instant confirmation and verified reviews.</p>
+    </div>
+
+    <form action="/listings" method="GET" class="search-card reveal in" role="search" id="heroSearch">
+      <div class="field">
+        <label for="h-q">Where</label>
+        <input id="h-q" name="q" placeholder="Search destinations" autocomplete="off" maxlength="100">
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label for="h-dates">When</label>
+        <input id="h-dates" placeholder="Add dates" readonly>
+        <input type="hidden" name="checkIn" id="h-in">
+        <input type="hidden" name="checkOut" id="h-out">
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label for="h-guests">Who</label>
+        <input id="h-guests" name="guests" type="number" min="1" max="32" placeholder="Add guests">
+      </div>
+      <button class="btn btn-sun" type="submit" data-no-lock><i class="bi bi-search me-1"></i> Search</button>
+    </form>
+  </div>
+</section>
+
+<section class="container-xl py-5">
+  <div class="d-flex justify-content-between align-items-end mb-4 reveal">
+    <div>
+      <h2 class="fw-800 tracking-tight mb-1">Browse by vibe</h2>
+      <p class="text-muted mb-0">Whatever your idea of a getaway, it's here.</p>
+    </div>
+  </div>
+  <div class="row g-3 reveal">
+    <% CATEGORIES.forEach((c) => { const [label, icon] = LABELS.categories[c]; %>
+      <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+        <a href="/listings?category=<%= c %>" class="cat-tile"><i class="bi <%= icon %>"></i><span><%= label %></span></a>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="container-xl py-4">
+  <div class="d-flex justify-content-between align-items-end mb-4 reveal">
+    <div>
+      <h2 class="fw-800 tracking-tight mb-1">Guest favourites</h2>
+      <p class="text-muted mb-0">The highest-rated homes, according to guests who stayed.</p>
+    </div>
+    <a href="/listings?sort=rating" class="btn btn-ghost btn-sm">See all <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <% if (top.length) { %>
+    <div class="listing-grid stagger">
+      <% top.forEach((l, i) => { %><%- include('partials/card', { l, eager: i < 4 }) %><% }) %>
+    </div>
+  <% } else { %>
+    <div class="empty-state"><div class="icon"><i class="bi bi-house-heart"></i></div><h5 class="fw-bold">No stays yet</h5><p class="text-muted">Be the first host to list a place.</p><a href="/signup?host=1" class="btn btn-sun">Become a host</a></div>
+  <% } %>
+</section>
+
+<section class="container-xl py-5">
+  <div class="row g-4 text-center text-md-start">
+    <div class="col-md-4 feature reveal"><i class="bi bi-calendar2-check mx-auto mx-md-0"></i><h5 class="fw-bold">Instant, conflict-free booking</h5><p class="text-muted">Real-time availability. Two guests can never book the same night — guaranteed down to the database.</p></div>
+    <div class="col-md-4 feature reveal"><i class="bi bi-patch-check mx-auto mx-md-0"></i><h5 class="fw-bold">Verified reviews only</h5><p class="text-muted">Only guests who completed a stay can review it, so ratings reflect real experiences.</p></div>
+    <div class="col-md-4 feature reveal"><i class="bi bi-shield-lock mx-auto mx-md-0"></i><h5 class="fw-bold">Secure by design</h5><p class="text-muted">Encrypted sessions, brute-force protection and strict security headers keep your account safe.</p></div>
+  </div>
+</section>
+
+<% if (fresh.length) { %>
+<section class="container-xl py-4">
+  <div class="d-flex justify-content-between align-items-end mb-4 reveal">
+    <div><h2 class="fw-800 tracking-tight mb-1">Just listed</h2><p class="text-muted mb-0">Fresh places from new hosts.</p></div>
+    <a href="/listings?sort=newest" class="btn btn-ghost btn-sm">Explore new <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="listing-grid reveal">
+    <% fresh.forEach((l) => { %><%- include('partials/card', { l }) %><% }) %>
+  </div>
+</section>
+<% } %>
+
+<section class="container-xl py-5">
+  <div class="cta-band reveal">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <h2 class="display-6 fw-800 tracking-tight">Have a sunny spare room? <br>Turn it into income.</h2>
+        <p class="text-white-50 mb-4 fs-5">List in minutes, manage bookings from a live dashboard, and get paid for every night.</p>
+        <a href="<%= currentUser ? '/host/become' : '/signup?host=1' %>" class="btn btn-sun btn-lg px-4">Start hosting <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<% block('scripts').append(`<script src="${asset('/vendor/flatpickr/flatpickr.min.js')}" defer></script><script src="${asset('/js/home.js')}" defer></script>`) %>

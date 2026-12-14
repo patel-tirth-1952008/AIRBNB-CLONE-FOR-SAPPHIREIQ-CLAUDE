@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title + ' · ' + appName : appName %></title>
+  <meta name="description" content="<%= metaDescription %>">
+  <meta name="theme-color" content="#ffc824">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <link rel="canonical" href="<%= canonical %>">
+  <meta property="og:site_name" content="<%= appName %>">
+  <meta property="og:title" content="<%= typeof title !== 'undefined' ? title : appName %>">
+  <meta property="og:description" content="<%= metaDescription %>">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="<%= asset('/img/favicon.svg') %>">
+  <link rel="preload" as="font" type="font/woff2" href="/vendor/font/files/plus-jakarta-sans-latin-400-normal.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/vendor/font/files/plus-jakarta-sans-latin-800-normal.woff2" crossorigin>
+  <link rel="stylesheet" href="<%= asset('/vendor/font/400.css') %>">
+  <link rel="stylesheet" href="<%= asset('/vendor/font/500.css') %>">
+  <link rel="stylesheet" href="<%= asset('/vendor/font/600.css') %>">
+  <link rel="stylesheet" href="<%= asset('/vendor/font/700.css') %>">
+  <link rel="stylesheet" href="<%= asset('/vendor/font/800.css') %>">
+  <link rel="stylesheet" href="<%= asset('/vendor/bootstrap/css/bootstrap.min.css') %>">
+  <link rel="stylesheet" href="<%= asset('/vendor/icons/bootstrap-icons.min.css') %>">
+  <%- block('head').toString() %>
+  <link rel="stylesheet" href="<%= asset('/css/app.css') %>">
+</head>
+<body data-auth="<%= currentUser ? 1 : 0 %>" data-currency="<%= fmt.currency %>" data-tiles="<%= mapTiles.tileUrl %>" data-tiles-attr="<%= mapTiles.attribution %>">
+  <div id="progress" aria-hidden="true"></div>
+  <a class="visually-hidden-focusable btn btn-sun position-absolute m-2" style="z-index:2000" href="#main">Skip to content</a>
+  <%- include('../partials/navbar') %>
+  <%- include('../partials/flash') %>
+  <main id="main">
+    <%- body %>
+  </main>
+  <%- include('../partials/footer') %>
+  <%- include('../partials/confirm') %>
+  <script src="<%= asset('/vendor/bootstrap/js/bootstrap.bundle.min.js') %>" defer></script>
+  <script src="<%= asset('/js/app.js') %>" defer></script>
+  <%- block('scripts').toString() %>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<% layout('layouts/boilerplate') -%>
+<% block('head').append(`<link rel="stylesheet" href="${asset('/vendor/flatpickr/flatpickr.min.css')}"><link rel="stylesheet" href="${asset('/vendor/leaflet/leaflet.css')}">`) %>
+<%
+  const imgs = listing.images.length ? listing.images : [{ url: '/img/placeholder.svg' }];
+  const shown = imgs.slice(0, 5);
+  const coords = listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2 ? [listing.geometry.coordinates[1], listing.geometry.coordinates[0]] : null;
+  const dist = [5,4,3,2,1].map((s) => ({ s, n: reviews.filter((r) => r.rating === s).length }));
+  const saved = wishlistSet.has(String(listing._id));
+%>
+
+<div class="container-xl pt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3 stagger">
+    <div>
+      <h1 class="h2 fw-800 tracking-tight mb-1"><%= listing.title %></h1>
+      <div class="d-flex flex-wrap align-items-center gap-2 text-muted">
+        <% if (listing.reviewCount) { %><span class="rating text-dark"><i class="bi bi-star-fill"></i><%= listing.avgRating.toFixed(2) %></span> · <a href="#reviews" class="text-dark text-decoration-underline fw-semibold"><%= listing.reviewCount %> review<%= listing.reviewCount === 1 ? '' : 's' %></a> ·<% } else { %><span class="fw-semibold text-dark"><i class="bi bi-stars text-sun"></i> New</span> ·<% } %>
+        <span><i class="bi bi-geo-alt"></i> <%= listing.location %>, <%= listing.country %></span>
+        <% if (!listing.isActive) { %><span class="status-pill paused ms-1">Paused — hidden from guests</span><% } %>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-ghost btn-sm" id="shareBtn"><i class="bi bi-box-arrow-up me-1"></i>Share</button>
+      <button type="button" class="btn btn-ghost btn-sm heart-btn <%= saved ? 'saved' : '' %>" data-wish="<%= listing._id %>" aria-pressed="<%= saved %>"><i class="bi <%= saved ? 'bi-heart-fill text-danger' : 'bi-heart' %> me-1"></i><span><%= saved ? 'Saved' : 'Save' %></span></button>
+    </div>
+  </div>
+
+  <div class="gallery n<%= shown.length %> reveal in">
+    <% shown.forEach((img, i) => { %>
+      <div class="g" data-index="<%= i %>" role="button" tabindex="0" aria-label="Open photo <%= i + 1 %>">
+        <img src="<%= sized(img.url, i === 0 ? 1280 : 640) %>" alt="<%= listing.title %> photo <%= i + 1 %>" <%= i === 0 ? 'fetchpriority=high' : 'loading=lazy' %> decoding="async">
+        <% if (i === shown.length - 1 && imgs.length > 1) { %><button type="button" class="btn btn-light btn-sm show-all shadow-sm" data-index="0"><i class="bi bi-grid-3x3-gap me-1"></i>Show all <%= imgs.length %> photos</button><% } %>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="row g-5 mt-1">
+    <div class="col-lg-7">
+      <div class="section pt-2">
+        <div class="d-flex justify-content-between align-items-center gap-3">
+          <div>
+            <h2 class="h4 fw-bold mb-1"><%= LABELS.categories[listing.category][0] %> stay hosted by <%= listing.owner.name.split(' ')[0] %></h2>
+            <div class="facts">
+              <span><i class="bi bi-people"></i><%= listing.maxGuests %> guests</span>
+              <span><i class="bi bi-door-closed"></i><%= listing.bedrooms %> bedroom<%= listing.bedrooms === 1 ? '' : 's' %></span>
+              <span><i class="bi bi-moon-stars"></i><%= listing.beds %> bed<%= listing.beds === 1 ? '' : 's' %></span>
+              <span><i class="bi bi-droplet"></i><%= listing.baths %> bath<%= listing.baths === 1 ? '' : 's' %></span>
+            </div>
+          </div>
+          <span class="avatar lg"><%= listing.owner.name.charAt(0).toUpperCase() %></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="d-grid gap-3">
+          <div class="d-flex gap-3"><i class="bi bi-calendar2-check fs-4"></i><div><div class="fw-bold">Instant confirmation</div><div class="text-muted small">Your booking is confirmed the moment you reserve.</div></div></div>
+          <div class="d-flex gap-3"><i class="bi bi-geo fs-4"></i><div><div class="fw-bold">Great location</div><div class="text-muted small"><%= listing.location %>, <%= listing.country %></div></div></div>
+          <div class="d-flex gap-3"><i class="bi bi-arrow-counterclockwise fs-4"></i><div><div class="fw-bold">Free cancellation before check-in</div><div class="text-muted small">Cancel any time before your stay starts.</div></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3 class="h5 fw-bold mb-3">About this place</h3>
+        <p class="desc mb-0"><%= listing.description %></p>
+      </div>
+
+      <% if (listing.amenities && listing.amenities.length) { %>
+      <div class="section">
+        <h3 class="h5 fw-bold mb-3">What this place offers</h3>
+        <div class="row">
+          <% listing.amenities.forEach((a) => { const [label, icon] = LABELS.amenities[a] || [a, 'bi-check2']; %>
+            <div class="col-sm-6 amenity"><i class="bi <%= icon %>"></i><span><%= label %></span></div>
+          <% }) %>
+        </div>
+      </div>
+      <% } %>
+
+      <div class="section" id="where">
+        <h3 class="h5 fw-bold mb-3">Where you'll be</h3>
+        <% if (coords) { %>
+          <div id="listing-map" data-lat="<%= coords[0] %>" data-lng="<%= coords[1] %>" data-title="<%= listing.title %>"></div>
+        <% } else { %>
+          <div class="panel text-muted"><i class="bi bi-map me-2"></i>Map location unavailable for this listing.</div>
+        <% } %>
+        <p class="mt-3 mb-0 fw-semibold"><%= listing.location %>, <%= listing.country %></p>
+      </div>
+
+      <div class="section" id="host">
+        <div class="host-chip mb-2">
+          <span class="avatar lg"><%= listing.owner.name.charAt(0).toUpperCase() %></span>
+          <div><div class="fw-bold fs-5">Hosted by <%= listing.owner.name %></div><div class="text-muted small">Hosting since <%= new Date(listing.owner.createdAt).getFullYear() %></div></div>
+        </div>
+        <% if (listing.owner.bio) { %><p class="text-muted mb-0"><%= listing.owner.bio %></p><% } %>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <% if (isOwner) { %>
+        <div class="book-card">
+          <div class="d-flex align-items-center gap-2 mb-3"><i class="bi bi-house-gear fs-3 text-sun"></i><div><div class="fw-bold">You host this place</div><div class="small text-muted"><%= fmt.money(listing.price) %> / night</div></div></div>
+          <div class="d-grid gap-2">
+            <a href="/listings/<%= listing._id %>/edit" class="btn btn-sun"><i class="bi bi-pencil me-1"></i>Edit listing</a>
+            <form action="/listings/<%= listing._id %>/toggle" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-ghost w-100" type="submit"><i class="bi <%= listing.isActive ? 'bi-pause-circle' : 'bi-play-circle' %> me-1"></i><%= listing.isActive ? 'Pause listing' : 'Publish listing' %></button>
+            </form>
+            <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST" data-confirm="Delete “<%= listing.title %>” permanently? Its photos and reviews will be removed.">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-ghost w-100 text-danger" type="submit" data-loading-text="Deleting…"><i class="bi bi-trash me-1"></i>Delete listing</button>
+            </form>
+            <a href="/host" class="btn btn-link text-dark">Go to dashboard</a>
+          </div>
+        </div>
+      <% } else { %>
+        <form class="book-card" id="book" action="/listings/<%= listing._id %>/bookings" method="POST" data-listing="<%= listing._id %>" data-price="<%= listing.price %>" data-max-guests="<%= listing.maxGuests %>" data-max-nights="<%= maxNights %>" data-logged-in="<%= !!currentUser %>" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="_idem" value="<%= idem() %>">
+          <input type="hidden" name="checkIn" id="bCheckIn" value="<%= query.checkIn || '' %>">
+          <input type="hidden" name="checkOut" id="bCheckOut" value="<%= query.checkOut || '' %>">
+          <input type="hidden" name="guests" id="bGuests" value="<%= Math.min(Number(query.guests) || 1, listing.maxGuests) %>">
+          <div class="d-flex justify-content-between align-items-baseline mb-3">
+            <div><span class="price"><%= fmt.money(listing.price) %></span> <span class="text-muted">night</span></div>
+            <% if (listing.reviewCount) { %><span class="rating small"><i class="bi bi-star-fill"></i><%= listing.avgRating.toFixed(2) %> <span class="text-muted fw-normal">· <%= listing.reviewCount %></span></span><% } %>
+          </div>
+          <div class="date-box mb-3">
+            <div class="row g-0" id="dateRange" role="button" tabindex="0" aria-label="Select dates">
+              <div class="col-6"><label for="dIn">Check-in</label><input id="dIn" placeholder="Add date" readonly></div>
+              <div class="col-6"><label for="dOut">Checkout</label><input id="dOut" placeholder="Add date" readonly></div>
+            </div>
+            <div class="guests">
+              <div><label class="d-block" style="font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em">Guests</label><span id="gLabel">1 guest</span></div>
+              <div class="stepper"><button type="button" id="gMinus" aria-label="Fewer guests"><i class="bi bi-dash"></i></button><button type="button" id="gPlus" aria-label="More guests"><i class="bi bi-plus"></i></button></div>
+            </div>
+          </div>
+          <div id="availMsg" class="avail-msg mb-2" aria-live="polite"></div>
+          <button class="btn btn-sun w-100 py-3 fs-6" type="submit" id="reserveBtn" data-loading-text="Confirming your stay…" disabled>
+            <%= currentUser ? 'Reserve' : 'Log in to reserve' %>
+          </button>
+          <p class="text-center small text-muted mt-2 mb-0">You won't be charged yet</p>
+          <div id="breakdown" class="breakdown mt-3 d-none" aria-live="polite"></div>
+        </form>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="section" id="reviews">
+    <% if (listing.reviewCount) { %>
+      <div class="row g-4 align-items-center mb-3">
+        <div class="col-md-4">
+          <div class="rating-big"><i class="bi bi-star-fill text-sun"></i> <%= listing.avgRating.toFixed(2) %></div>
+          <div class="text-muted fw-semibold"><%= listing.reviewCount %> verified review<%= listing.reviewCount === 1 ? '' : 's' %></div>
+        </div>
+        <div class="col-md-6">
+          <% dist.forEach(({ s, n }) => { %>
+            <div class="d-flex align-items-center gap-2 small mb-1"><span style="width:10px"><%= s %></span><div class="bar flex-grow-1"><span style="width: <%= reviews.length ? Math.round(n / reviews.length * 100) : 0 %>%"></span></div><span class="text-muted" style="width:28px"><%= n %></span></div>
+          <% }) %>
+        </div>
+      </div>
+    <% } else { %>
+      <h3 class="h5 fw-bold">No reviews yet</h3>
+      <p class="text-muted">Reviews come only from guests who completed a stay here.</p>
+    <% } %>
+
+    <% if (reviewable.length) { %>
+      <form action="/listings/<%= listing._id %>/reviews" method="POST" class="panel my-4 needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="_idem" value="<%= idem() %>">
+        <h4 class="h6 fw-bold mb-1">How was your stay?</h4>
+        <p class="small text-muted">Stay: <%= fmt.date(reviewable[0].checkIn) %> – <%= fmt.date(reviewable[0].checkOut) %></p>
+        <input type="hidden" name="booking" value="<%= reviewable[0]._id %>">
+        <div class="star-input mb-2" role="radiogroup" aria-label="Rating">
+          <% [5,4,3,2,1].forEach((s) => { %>
+            <input type="radio" name="rating" id="star<%= s %>" value="<%= s %>" required><label for="star<%= s %>" title="<%= s %> star<%= s === 1 ? '' : 's' %>"><i class="bi bi-star-fill"></i></label>
+          <% }) %>
+        </div>
+        <textarea name="comment" class="form-control mb-3" rows="3" minlength="5" maxlength="2000" required placeholder="Share what you loved and what could be better"></textarea>
+        <div class="invalid-feedback mb-2">Please add a rating and at least a few words.</div>
+        <button class="btn btn-ink" type="submit" data-loading-text="Posting…">Post review</button>
+      </form>
+    <% } %>
+
+    <div class="row">
+      <% reviews.forEach((r) => { %>
+        <div class="col-md-6 review reveal">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <span class="avatar"><%= (r.author ? r.author.name : '?').charAt(0).toUpperCase() %></span>
+            <div class="flex-grow-1">
+              <div class="fw-bold"><%= r.author ? r.author.name : 'Former guest' %></div>
+              <div class="small text-muted"><%= fmt.date(r.createdAt) %></div>
+            </div>
+            <% if (currentUser && r.author && (String(r.author._id) === String(currentUser._id) || currentUser.role === 'admin')) { %>
+              <form action="/listings/<%= listing._id %>/reviews/<%= r._id %>?_method=DELETE" method="POST" data-confirm="Delete your review? This cannot be undone.">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="btn btn-sm btn-ghost text-danger" type="submit" aria-label="Delete review"><i class="bi bi-trash"></i></button>
+              </form>
+            <% } %>
+          </div>
+          <div class="mb-1 text-sun small"><% for (let i = 1; i <= 5; i++) { %><i class="bi <%= i <= r.rating ? 'bi-star-fill' : 'bi-star' %>"></i><% } %></div>
+          <p class="mb-0 text-body"><%= r.comment %></p>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<% if (!isOwner) { %>
+<div class="mobile-book d-lg-none d-flex justify-content-between align-items-center">
+  <div><b><%= fmt.money(listing.price) %></b> <span class="text-muted">night</span></div>
+  <a href="#book" class="btn btn-sun px-4">Reserve</a>
+</div>
+<% } %>
+
+<div class="modal fade lightbox" id="lightbox" tabindex="-1" aria-label="Photo gallery" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content">
+      <div class="d-flex justify-content-end p-3"><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div id="lbCarousel" class="carousel slide flex-grow-1 d-flex align-items-center" data-bs-touch="true">
+        <div class="carousel-inner">
+          <% imgs.forEach((img, i) => { %>
+            <div class="carousel-item <%= i === 0 ? 'active' : '' %>"><img src="<%= sized(img.url, 1600) %>" class="d-block mx-auto w-auto mw-100" alt="Photo <%= i + 1 %> of <%= imgs.length %>" loading="lazy"></div>
+          <% }) %>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#lbCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span><span class="visually-hidden">Previous</span></button>
+        <button class="carousel-control-next" type="button" data-bs-target="#lbCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span><span class="visually-hidden">Next</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% block('scripts').append(`<script src="${asset('/vendor/flatpickr/flatpickr.min.js')}" defer></script><script src="${asset('/vendor/leaflet/leaflet.js')}" defer></script><script src="${asset('/js/listing.js')}" defer></script>`) %>

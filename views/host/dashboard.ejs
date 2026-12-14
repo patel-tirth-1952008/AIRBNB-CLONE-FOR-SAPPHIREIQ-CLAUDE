@@ -1,0 +1,96 @@
+<% layout('layouts/boilerplate') -%>
+<%
+  // Build last-6-months revenue series (fill gaps with 0).
+  const months = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const key = d.toISOString().slice(0, 7);
+    const hit = stats.monthly.find((m) => m._id === key);
+    months.push({ key, label: d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' }), v: hit ? hit.revenue : 0 });
+  }
+  const max = Math.max(1, ...months.map((m) => m.v));
+%>
+<div class="container-xl py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 stagger">
+    <div>
+      <p class="text-muted fw-semibold mb-1">Host dashboard</p>
+      <h1 class="fw-800 tracking-tight mb-0">Welcome, <%= currentUser.name.split(' ')[0] %> ☀️</h1>
+    </div>
+    <a href="/listings/new" class="btn btn-sun"><i class="bi bi-plus-lg me-1"></i>Create listing</a>
+  </div>
+
+  <div class="row g-3 mb-4 stagger">
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="ic"><i class="bi bi-currency-rupee"></i></div><div class="k">Total earnings</div><div class="v" data-count="<%= stats.revenue %>" data-money="1"><%= fmt.money(stats.revenue) %></div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="ic"><i class="bi bi-calendar2-check"></i></div><div class="k">Bookings</div><div class="v" data-count="<%= stats.bookings %>"><%= stats.bookings %></div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="ic"><i class="bi bi-moon-stars"></i></div><div class="k">Nights booked</div><div class="v" data-count="<%= stats.nights %>"><%= stats.nights %></div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="ic"><i class="bi bi-star"></i></div><div class="k">Avg rating · <%= stats.reviews %> reviews</div><div class="v"><%= stats.avgRating ? stats.avgRating.toFixed(2) : '—' %></div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="panel h-100 reveal">
+        <div class="d-flex justify-content-between"><h2 class="h6 fw-bold mb-0">Earnings · last 6 months</h2><span class="small text-muted">by check-in month</span></div>
+        <div class="chart" role="img" aria-label="Monthly earnings chart">
+          <% months.forEach((m, i) => { %>
+            <div class="col"><div class="b" style="height: <%= Math.max(2, Math.round(m.v / max * 100)) %>%; animation-delay: <%= i * 0.08 %>s" data-v="<%= fmt.money(m.v) %>"></div><div class="m"><%= m.label %></div></div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="panel h-100 reveal">
+        <h2 class="h6 fw-bold">Upcoming reservations</h2>
+        <% if (!upcoming.length) { %>
+          <div class="text-center text-muted py-5"><i class="bi bi-calendar-heart fs-1 text-sun d-block mb-2"></i>No upcoming guests yet. Great photos and a fair price help!</div>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-clean mb-0">
+              <thead><tr><th>Guest</th><th>Listing</th><th>Dates</th><th class="text-end">Payout</th></tr></thead>
+              <tbody>
+                <% upcoming.forEach((b) => { %>
+                  <tr>
+                    <td><div class="d-flex align-items-center gap-2"><span class="avatar"><%= b.guest.name.charAt(0) %></span><span class="fw-semibold"><%= b.guest.name %></span></div></td>
+                    <td class="text-truncate" style="max-width:180px"><a href="/trips/<%= b._id %>" class="text-dark"><%= b.listing ? b.listing.title : '—' %></a></td>
+                    <td class="small"><%= fmt.shortDate(b.checkIn) %> – <%= fmt.shortDate(b.checkOut) %><div class="text-muted"><%= b.guests %> guest<%= b.guests === 1 ? '' : 's' %></div></td>
+                    <td class="text-end fw-bold"><%= fmt.money(b.pricing.total - b.pricing.serviceFee) %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mt-4 reveal">
+    <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 fw-bold mb-0">Your listings (<%= listings.length %>)</h2></div>
+    <% if (!listings.length) { %>
+      <div class="empty-state"><div class="icon"><i class="bi bi-house-add"></i></div><h5 class="fw-bold">You have no listings yet</h5><p class="text-muted">Create your first listing and start earning.</p><a href="/listings/new" class="btn btn-sun">Create listing</a></div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-clean align-middle mb-0">
+          <thead><tr><th>Listing</th><th>Status</th><th>Price</th><th>Rating</th><th class="text-end">Actions</th></tr></thead>
+          <tbody>
+            <% listings.forEach((l) => { %>
+              <tr>
+                <td><div class="d-flex align-items-center gap-3"><img class="thumb" src="<%= l.images[0] ? sized(l.images[0].url, 160) : '/img/placeholder.svg' %>" alt="" loading="lazy"><div class="min-w-0"><a href="/listings/<%= l._id %>" class="fw-bold text-dark d-block text-truncate" style="max-width:260px"><%= l.title %></a><span class="small text-muted"><%= l.location %>, <%= l.country %></span></div></div></td>
+                <td><span class="status-pill <%= l.isActive ? 'live' : 'paused' %>"><%= l.isActive ? 'Listed' : 'Paused' %></span></td>
+                <td class="fw-semibold"><%= fmt.money(l.price) %></td>
+                <td><% if (l.reviewCount) { %><span class="rating"><i class="bi bi-star-fill"></i><%= l.avgRating.toFixed(2) %></span> <span class="small text-muted">(<%= l.reviewCount %>)</span><% } else { %><span class="text-muted small">No reviews</span><% } %></td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-1">
+                    <a href="/listings/<%= l._id %>/edit" class="btn btn-ghost btn-sm" aria-label="Edit"><i class="bi bi-pencil"></i></a>
+                    <form action="/listings/<%= l._id %>/toggle" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit" title="<%= l.isActive ? 'Pause' : 'Publish' %>" aria-label="<%= l.isActive ? 'Pause listing' : 'Publish listing' %>"><i class="bi <%= l.isActive ? 'bi-pause' : 'bi-play' %>"></i></button></form>
+                    <form action="/listings/<%= l._id %>?_method=DELETE" method="POST" data-confirm="Delete “<%= l.title %>” permanently?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm text-danger" type="submit" aria-label="Delete"><i class="bi bi-trash"></i></button></form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
