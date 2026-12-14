@@ -70,13 +70,7 @@ function createApp({ sessionStore } = {}) {
   app.use('/uploads', express.static(storage.LOCAL_DIR, { ...staticOpts, setHeaders: (res) => res.set('Cache-Control', 'public, max-age=2592000, immutable') }));
 
   // ---- Health checks (for load balancers / Render / k8s) ----
-  app.get('/healthz', (req, res) => {
-    // TEMPORARY (ip-diag): log which proxy headers carry the visitor IP, to configure CLIENT_IP_HEADER.
-    if (req.query.ipdiag === '1') {
-      logger.info({ ipdiag: { xff: req.get('x-forwarded-for'), cf: req.get('cf-connecting-ip'), trueClient: req.get('true-client-ip'), xReal: req.get('x-real-ip'), reqIp: req.ip, peer: req.socket.remoteAddress } }, 'ipdiag');
-    }
-    res.json({ status: 'ok', uptime: process.uptime() });
-  });
+  app.get('/healthz', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
   app.get('/readyz', (_req, res) => {
     const ready = mongoose.connection.readyState === 1;
     res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'starting', db: ready });

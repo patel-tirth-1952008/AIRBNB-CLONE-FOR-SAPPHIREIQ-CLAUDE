@@ -10,6 +10,11 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Render sits behind Cloudflare: X-Forwarded-For ends in Render's internal LB IP (10.x), which
+      # changes per request. Cloudflare overwrites CF-Connecting-IP with the visitor IP and rejects
+      # client-supplied values (403), so it is the safe source for rate limiting.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: SESSION_SECRET
         generateValue: true
       - key: JWT_SECRET
