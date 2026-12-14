@@ -18,6 +18,9 @@ const write = () => limiters.write;
 
 // Pages
 router.get('/', listings.home);
+const config = require('../config');
+router.get('/privacy', (req, res) => res.render('legal/privacy', { title: 'Privacy policy', supportEmail: config.supportEmail, updated: '14 December 2026' }));
+router.get('/terms', (req, res) => res.render('legal/terms', { title: 'Terms of service', supportEmail: config.supportEmail, updated: '14 December 2026' }));
 
 // Auth
 router.get('/signup', isGuestOnly, users.signupForm);

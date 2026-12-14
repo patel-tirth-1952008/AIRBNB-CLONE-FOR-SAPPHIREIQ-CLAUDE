@@ -1,0 +1,32 @@
+<% layout('layouts/boilerplate') -%>
+<% const contact = supportEmail ? `<a href="mailto:${supportEmail}">${supportEmail}</a>` : 'the contact address shown on the Google sign-in screen'; %>
+<div class="container py-5" style="max-width: 780px">
+  <h1 class="fw-800 tracking-tight">Privacy policy</h1>
+  <p class="text-muted">Last updated: <%= updated %></p>
+  <p><%= appName %> is a student capstone project: a demo travel-listing and booking website. This page explains what data it collects and why.</p>
+
+  <h2 class="h5 fw-bold mt-4">What we collect</h2>
+  <ul>
+    <li><b>Account details:</b> your name, username and email address. Passwords are stored only as a secure one-way hash (bcrypt); we never see or store your actual password.</li>
+    <li><b>Google sign-in:</b> if you choose "Continue with Google", we receive your name, email address and a Google account ID. We do not receive your Google password, contacts, files or anything else.</li>
+    <li><b>Bookings, reviews and listings</b> you create, including dates, guests and prices.</li>
+    <li><b>Payments (if enabled):</b> payments are processed by Razorpay. We store the payment reference and status, never your card or bank details.</li>
+    <li><b>Photos</b> you upload for listings. Location metadata (EXIF/GPS) is removed automatically.</li>
+    <li><b>Technical data:</b> security cookies (login session and form protection) and server logs used to keep the site secure and working.</li>
+  </ul>
+
+  <h2 class="h5 fw-bold mt-4">How we use it</h2>
+  <p>Only to run the service: sign you in, show and manage bookings and listings, send account and booking emails (confirmation, password reset, booking updates), prevent abuse and fraud, and keep the site secure. We do <b>not</b> sell your data, show ads, or use your data for marketing.</p>
+
+  <h2 class="h5 fw-bold mt-4">Who processes it</h2>
+  <p>We use these providers to run the site: Render (hosting), MongoDB Atlas (database), Cloudinary (photo storage), Brevo (email), Razorpay (payments, if enabled) and Google (sign-in, if you use it). They process data only to provide their service to us.</p>
+
+  <h2 class="h5 fw-bold mt-4">Cookies</h2>
+  <p>We use only essential cookies: one to keep you logged in and one to protect forms against cross-site attacks. No advertising or tracking cookies.</p>
+
+  <h2 class="h5 fw-bold mt-4">Your choices</h2>
+  <p>You can ask us to show, correct or delete your account and data at any time by contacting us at <%- contact %>. If you signed in with Google, you can also remove <%= appName %>'s access from your Google Account's security settings.</p>
+
+  <h2 class="h5 fw-bold mt-4">Changes</h2>
+  <p>If this policy changes, we will update this page and the date above.</p>
+</div>

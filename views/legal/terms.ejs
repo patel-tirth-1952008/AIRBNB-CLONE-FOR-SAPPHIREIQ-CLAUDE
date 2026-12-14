@@ -1,0 +1,26 @@
+<% layout('layouts/boilerplate') -%>
+<% const contact = supportEmail ? `<a href="mailto:${supportEmail}">${supportEmail}</a>` : 'the contact address shown on the Google sign-in screen'; %>
+<div class="container py-5" style="max-width: 780px">
+  <h1 class="fw-800 tracking-tight">Terms of service</h1>
+  <p class="text-muted">Last updated: <%= updated %></p>
+  <p><%= appName %> is a <b>student capstone project</b> built for learning and demonstration. By using it you agree to these terms.</p>
+
+  <h2 class="h5 fw-bold mt-4">Demo service</h2>
+  <ul>
+    <li>Listings shown on the site are sample data for demonstration. They are not real properties and cannot be stayed at.</li>
+    <li>Payments, when enabled, run in <b>test mode</b>: no real money is charged.</li>
+    <li>Demo data may be reset at any time.</li>
+  </ul>
+
+  <h2 class="h5 fw-bold mt-4">Your account</h2>
+  <p>Keep your login details safe and provide accurate information. Don't use the site to break the law, harass others, upload content you don't have rights to, or attempt to disrupt or attack the service.</p>
+
+  <h2 class="h5 fw-bold mt-4">Content you post</h2>
+  <p>You are responsible for the listings, photos and reviews you post. We may remove content or accounts that break these terms.</p>
+
+  <h2 class="h5 fw-bold mt-4">No warranty</h2>
+  <p>The site is provided "as is", without guarantees of availability or accuracy, and is not intended for real bookings.</p>
+
+  <h2 class="h5 fw-bold mt-4">Contact</h2>
+  <p>Questions? Contact us at <%- contact %>. See also our <a href="/privacy">privacy policy</a>.</p>
+</div>

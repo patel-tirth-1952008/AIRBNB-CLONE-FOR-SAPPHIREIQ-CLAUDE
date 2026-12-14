@@ -39,6 +39,7 @@ const schema = Joi.object({
   // Email (Brevo HTTP API). Off unless BREVO_API_KEY + MAIL_FROM_EMAIL are set.
   BREVO_API_KEY: Joi.string().empty('').default(''),
   MAIL_FROM_EMAIL: Joi.string().email({ tlds: { allow: false } }).empty('').default(''),
+  SUPPORT_EMAIL: Joi.string().email({ tlds: { allow: false } }).empty('').default(''),
   MAIL_FROM_NAME: Joi.string().empty('').default('SunStay'),
   // Payments (Razorpay). Off unless both keys are set.
   RAZORPAY_KEY_ID: Joi.string().empty('').default(''),
@@ -92,6 +93,7 @@ module.exports = Object.freeze({
   trustProxy: env.TRUST_PROXY,
   clientIpHeader: env.CLIENT_IP_HEADER,
   demoMode: env.DEMO_MODE,
+  supportEmail: env.SUPPORT_EMAIL || env.MAIL_FROM_EMAIL || '',
   email: {
     apiKey: env.BREVO_API_KEY,
     fromEmail: env.MAIL_FROM_EMAIL,
