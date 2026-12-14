@@ -1,9 +1,8 @@
 'use strict';
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const loginGuard = require('../lib/loginGuard');
 
-const MAX_FAILED = 5;
-const LOCK_MS = 15 * 60 * 1000;
 // Pre-computed hash used to equalise timing when the user does not exist (prevents user enumeration).
 let DUMMY_HASH;
 const dummyHash = () => (DUMMY_HASH ||= bcrypt.hashSync('timing-equaliser', 12));
@@ -18,8 +17,6 @@ const userSchema = new mongoose.Schema(
     avatarUrl: { type: String, default: '' },
     bio: { type: String, maxlength: 500, default: '' },
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Listing' }],
-    failedLogins: { type: Number, default: 0, select: false },
-    lockUntil: { type: Date, select: false },
     tokenVersion: { type: Number, default: 0, select: false }, // bump to revoke all JWTs
   },
   { timestamps: true },
@@ -34,30 +31,27 @@ userSchema.virtual('isHost').get(function isHost() {
 });
 
 /**
- * Verify credentials with brute-force lockout. Returns { user } or { error }.
- * Generic error messages avoid revealing whether an account exists.
+ * Verify credentials. Returns { user } or { error }.
+ * `req` (when given) enables per-(account, IP) brute-force blocking — see lib/loginGuard.js.
+ * Generic error messages and a dummy hash for unknown users avoid revealing whether an account exists.
  */
-userSchema.statics.authenticate = async function authenticate(identifier, password) {
+userSchema.statics.authenticate = async function authenticate(identifier, password, req) {
   const id = String(identifier || '').toLowerCase().trim();
-  const user = await this.findOne({ $or: [{ email: id }, { username: id }] }).select('+passwordHash +failedLogins +lockUntil');
-  if (!user) {
-    await bcrypt.compare(String(password || ''), dummyHash());
-    return { error: 'Invalid username/email or password.' };
+  const user = await this.findOne({ $or: [{ email: id }, { username: id }] }).select('+passwordHash');
+  // Key by account id when it exists, so switching between email and username shares one counter.
+  const account = user ? String(user._id) : `unknown:${id}`;
+  if (req) {
+    const blocked = await loginGuard.check(account, req);
+    if (blocked) return { error: blocked };
   }
-  if (user.lockUntil && user.lockUntil > Date.now()) {
-    const mins = Math.ceil((user.lockUntil - Date.now()) / 60000);
-    return { error: `Too many failed attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.` };
-  }
-  const ok = await bcrypt.compare(String(password || ''), user.passwordHash);
+  const ok = user
+    ? await bcrypt.compare(String(password || ''), user.passwordHash)
+    : (await bcrypt.compare(String(password || ''), dummyHash()), false);
   if (!ok) {
-    const failed = (user.failedLogins || 0) + 1;
-    const update = failed >= MAX_FAILED ? { failedLogins: 0, lockUntil: new Date(Date.now() + LOCK_MS) } : { failedLogins: failed };
-    await this.updateOne({ _id: user._id }, { $set: update });
+    if (req) await loginGuard.fail(account, req);
     return { error: 'Invalid username/email or password.' };
   }
-  if (user.failedLogins || user.lockUntil) {
-    await this.updateOne({ _id: user._id }, { $set: { failedLogins: 0 }, $unset: { lockUntil: 1 } });
-  }
+  if (req) await loginGuard.succeed(account, req);
   return { user };
 };
 

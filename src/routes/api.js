@@ -40,11 +40,16 @@ const parse = (schema, data) => {
 // ---------- Auth ----------
 router.post('/auth/token', (req, res, next) => limiters.auth(req, res, next), noStore, async (req, res) => {
   const { identifier, password } = parse(schemas.login, req.body);
-  const { user, error } = await User.authenticate(identifier, password);
+  const { user, error } = await User.authenticate(identifier, password, req);
   if (error) throw AppError.unauthorized(error);
   res.json({ token: await signToken(user), tokenType: 'Bearer', user: user.toJSON() });
 });
 router.get('/auth/me', noStore, isLoggedIn, (req, res) => res.json({ user: req.user }));
+// Revoke every API token for this user (bumps tokenVersion, which apiAuth checks on each request).
+router.post('/auth/logout', noStore, isLoggedIn, async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+  res.status(204).end();
+});
 
 // ---------- Listings ----------
 router.get('/listings', publicCache(30), async (req, res) => {

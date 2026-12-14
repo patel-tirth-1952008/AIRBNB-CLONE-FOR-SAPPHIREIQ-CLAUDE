@@ -10,7 +10,7 @@ const request = require('supertest');
 const session = require('express-session');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
 
-let rs; let app; let db;
+let rs; let app; let db; let store;
 let User; let Listing; let Booking; let BookedNight;
 const PASSWORD = 'Password123';
 
@@ -38,7 +38,8 @@ before(async () => {
   Booking = require('../src/models/Booking');
   BookedNight = require('../src/models/BookedNight');
   await Promise.all([User, Listing, Booking, BookedNight, require('../src/models/Review'), require('../src/models/IdempotencyKey')].map((m) => m.syncIndexes()));
-  app = require('../src/app')({ sessionStore: new session.MemoryStore() });
+  store = new session.MemoryStore();
+  app = require('../src/app')({ sessionStore: store });
 });
 
 after(async () => {
@@ -245,6 +246,75 @@ describe('SunStay', () => {
     assert.equal(meta.format, 'webp');
     assert.equal(meta.width, 1600);
     await require('../src/lib/storage').remove(saved);
+  });
+
+  test('pentest fix: an attacker cannot lock the real owner out of their account', async () => {
+    await makeUser('victimhost', 'host');
+    const attacker = '203.0.113.66';
+    for (let i = 0; i < 6; i++) {
+      await request(app).post('/api/v1/auth/token').set('X-Forwarded-For', attacker).send({ identifier: 'victimhost', password: 'wrong-guess-1' });
+    }
+    const blocked = await request(app).post('/api/v1/auth/token').set('X-Forwarded-For', attacker).send({ identifier: 'victimhost', password: PASSWORD });
+    assert.equal(blocked.status, 401, 'attacker IP stays blocked even with the right password');
+    const owner = await request(app).post('/api/v1/auth/token').set('X-Forwarded-For', '198.51.100.7').send({ identifier: 'victimhost', password: PASSWORD });
+    assert.equal(owner.status, 200, `owner from their own network must still log in: ${owner.text}`);
+    const viaEmail = await request(app).post('/api/v1/auth/token').set('X-Forwarded-For', attacker).send({ identifier: 'victimhost@t.dev', password: PASSWORD });
+    assert.equal(viaEmail.status, 401, 'switching to the email address must not reset the counter');
+  });
+
+  test('pentest fix: anonymous page views do not create sessions', async () => {
+    const count = () => new Promise((resolve, reject) => store.length((err, n) => (err ? reject(err) : resolve(n))));
+    const before = await count();
+    for (const p of ['/', '/listings', '/login', '/signup', '/listings?q=goa']) {
+      const res = await request(app).get(p);
+      assert.equal(res.status, 200);
+      assert.ok(!(res.headers['set-cookie'] || []).some((c) => c.startsWith('sunstay.sid')), `${p} set a session cookie`);
+    }
+    assert.equal(await count(), before);
+  });
+
+  test('pentest fix: one guest cannot hoard a calendar', async () => {
+    await makeUser('hoarder');
+    const t = await token('hoarder');
+    const l = await Listing.create({
+      title: 'Hoarding test cottage', description: 'Used to check the upcoming-booking caps per guest.', price: 500,
+      location: 'Ooty', country: 'India', category: 'cabins', maxGuests: 2, owner: host._id,
+      images: [{ url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e', provider: 'external' }],
+    });
+    const { MAX_UPCOMING_PER_LISTING } = require('../src/services/bookingService');
+    const statuses = [];
+    for (let k = 0; k < MAX_UPCOMING_PER_LISTING + 2; k++) {
+      const r = await request(app).post(`/api/v1/listings/${l._id}/bookings`).set('Authorization', `Bearer ${t}`)
+        .send({ checkIn: day(100 + k * 31), checkOut: day(130 + k * 31), guests: 1 });
+      statuses.push(r.status);
+    }
+    assert.deepEqual(statuses, [...Array(MAX_UPCOMING_PER_LISTING).fill(201), 409, 409]);
+  });
+
+  test('pentest fix: oversized X-Request-Id is replaced, valid ones kept', async () => {
+    const big = await request(app).get('/healthz').set('X-Request-Id', 'A'.repeat(4000));
+    assert.ok(big.headers['x-request-id'].length <= 64);
+    assert.notEqual(big.headers['x-request-id'], 'A'.repeat(4000));
+    const ok = await request(app).get('/healthz').set('X-Request-Id', 'trace-123_abc');
+    assert.equal(ok.headers['x-request-id'], 'trace-123_abc');
+  });
+
+  test('pentest fix: API logout revokes existing tokens', async () => {
+    const t = await token('guesty');
+    assert.equal((await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${t}`)).status, 200);
+    assert.equal((await request(app).post('/api/v1/auth/logout').set('Authorization', `Bearer ${t}`)).status, 204);
+    assert.equal((await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${t}`)).status, 401);
+    const fresh = await token('guesty');
+    assert.equal((await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${fresh}`)).status, 200);
+  });
+
+  test('pentest fix: signup does not confirm which emails are registered', async () => {
+    const agent = request.agent(app);
+    const page = await agent.get('/signup');
+    const csrf = page.text.match(/name="_csrf" value="([^"]+)"/)[1];
+    const res = await agent.post('/signup').type('form').send({ _csrf: csrf, name: 'Probe', username: 'probe_new', email: 'guesty@t.dev', password: PASSWORD, role: 'guest' });
+    assert.equal(res.status, 409);
+    assert.doesNotMatch(res.text, /already registered/i);
   });
 
   test('stored XSS payloads are stripped from text fields', async () => {

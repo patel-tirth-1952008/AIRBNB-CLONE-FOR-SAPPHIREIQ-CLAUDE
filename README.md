@@ -91,11 +91,12 @@ tests/                    node:test + supertest
 - **Helmet** with a strict **CSP** (per-request nonce, no third-party scripts — all vendor libs are self-hosted), HSTS in prod, `frame-ancestors 'none'`.
 - **CSRF**: stateless signed double-submit token (HMAC) on every form & fetch; multipart verified after parsing.
 - **Sessions**: Mongo-backed, `httpOnly`, `SameSite=Lax`, `Secure` + `__Host-` prefix in prod, regenerated on login (fixation-safe).
-- **Passwords**: bcrypt (cost 12), account lockout after 5 failures, timing-safe login (no user enumeration).
+- **Passwords**: bcrypt (cost 12); brute-force blocking per *account + visitor IP* (5 failures → that IP is blocked for 15 min, so attackers can't lock real owners out), extra delay on accounts under distributed attack, timing-safe login.
+- **Abuse limits**: max 3 upcoming stays per listing and 6 in total per guest (no calendar hoarding); no server sessions for anonymous visitors; `POST /api/v1/auth/logout` revokes all API tokens.
 - **JWT** API auth (HS256, issuer/audience pinned, revocable via `tokenVersion`).
 - **Input**: Joi validation everywhere, `$`/`.` key stripping (NoSQL injection), parameter-pollution guard, HTML stripped from text, body-size limits.
 - **Uploads**: type/size/count limits, memory storage, every image **re-encoded by sharp** (strips EXIF/GPS, neutralises malicious files).
-- **Rate limits** (Redis-backed when available): global, auth, writes, API.
+- **Rate limits** (Redis-backed when available): global, auth, writes, API — keyed on the real visitor IP (`CLIENT_IP_HEADER` / `TRUST_PROXY`), not the CDN hop.
 - Ownership & role checks on every mutating route; open-redirect-safe `returnTo`.
 - Production refuses to boot with weak secrets.
 

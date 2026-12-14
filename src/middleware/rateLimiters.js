@@ -2,6 +2,7 @@
 const { rateLimit } = require('express-rate-limit');
 const config = require('../config');
 const cache = require('../lib/cache');
+const { clientKey } = require('../lib/clientIp');
 
 function sameHostBack(req) {
   try {
@@ -25,6 +26,7 @@ function make(prefix, windowMs, limit, message) {
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     store: store(prefix),
+    keyGenerator: clientKey, // real visitor IP, not the CDN/load-balancer hop (see lib/clientIp.js)
     handler(req, res) {
       if (req.originalUrl.startsWith('/api/') || req.xhr) return res.status(429).json({ error: message });
       if (req.flash) req.flash('error', message);

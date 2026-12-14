@@ -36,6 +36,7 @@ const schema = Joi.object({
   LOG_LEVEL: Joi.string().valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent').default('info'),
   SERVICE_FEE_PERCENT: Joi.number().min(0).max(50).default(12),
   MAP_TILE_URL: Joi.string().empty('').default('https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+  CLIENT_IP_HEADER: Joi.string().lowercase().pattern(/^[a-z0-9-]+$/).empty('').default(''),
   MAP_ATTRIBUTION: Joi.string().empty('').default('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
 }).unknown(true);
 
@@ -76,6 +77,7 @@ module.exports = Object.freeze({
   },
   cacheTtl: env.CACHE_TTL_SECONDS,
   trustProxy: env.TRUST_PROXY,
+  clientIpHeader: env.CLIENT_IP_HEADER,
   geocoderUserAgent: env.GEOCODER_USER_AGENT,
   logLevel: env.NODE_ENV === 'test' ? 'silent' : env.LOG_LEVEL,
   serviceFeePercent: env.SERVICE_FEE_PERCENT,

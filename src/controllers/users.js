@@ -4,6 +4,10 @@ const User = require('../models/User');
 const schemas = require('../validators/schemas');
 const { safeReturnTo } = require('../middleware/auth');
 
+// One message for "email taken" and "username taken": don't confirm which emails have accounts.
+// (Full protection would need email verification; this removes the explicit confirmation.)
+const SIGNUP_TAKEN = "We couldn't create an account with those details. Try a different username, or log in if you already have an account.";
+
 exports.signupForm = (req, res) => res.render('users/signup', { title: 'Create your account', form: { role: req.query.host ? 'host' : 'guest' }, errors: [] });
 exports.loginForm = (req, res) => {
   const next = safeReturnTo(req.query.next);
@@ -26,7 +30,7 @@ exports.signup = async (req, res) => {
 
   const exists = await User.exists({ $or: [{ email: value.email }, { username: value.username }] });
   if (exists) {
-    return res.status(409).render('users/signup', { title: 'Create your account', form, errors: ['That email or username is already registered. Try logging in instead.'] });
+    return res.status(409).render('users/signup', { title: 'Create your account', form, errors: [SIGNUP_TAKEN] });
   }
   const user = new User({ name: value.name, username: value.username, email: value.email, role: value.role });
   await user.setPassword(value.password);
@@ -34,7 +38,7 @@ exports.signup = async (req, res) => {
     await user.save();
   } catch (err) {
     if (err.code === 11000) {
-      return res.status(409).render('users/signup', { title: 'Create your account', form, errors: ['That email or username is already registered.'] });
+      return res.status(409).render('users/signup', { title: 'Create your account', form, errors: [SIGNUP_TAKEN] });
     }
     throw err;
   }

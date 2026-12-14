@@ -21,6 +21,9 @@ const { parseDay, toDay, todayUtc, DAY, serviceFeePercent } = require('../lib/fo
 
 const MAX_NIGHTS = 30;
 const MAX_ADVANCE_DAYS = 365;
+// Anti-hoarding: without payment, one account could otherwise block a listing's whole calendar.
+const MAX_UPCOMING_PER_LISTING = 3;
+const MAX_UPCOMING_TOTAL = 6;
 
 function nightsBetween(checkIn, checkOut) {
   return Math.round((checkOut - checkIn) / DAY);
@@ -79,6 +82,19 @@ async function create({ listingId, guest, input, idempotencyKey }) {
   }
 
   const q = quote(listing, input);
+
+  const upcoming = { guest: guest._id, status: 'confirmed', checkOut: { $gt: new Date() } };
+  const [forListing, total] = await Promise.all([
+    Booking.countDocuments({ ...upcoming, listing: listing._id }),
+    Booking.countDocuments(upcoming),
+  ]);
+  if (forListing >= MAX_UPCOMING_PER_LISTING) {
+    throw AppError.conflict(`You already have ${MAX_UPCOMING_PER_LISTING} upcoming stays at this place. Cancel one to book again.`);
+  }
+  if (total >= MAX_UPCOMING_TOTAL) {
+    throw AppError.conflict(`You can have up to ${MAX_UPCOMING_TOTAL} upcoming trips at a time.`);
+  }
+
   if (!(await isAvailable(listing._id, q.checkIn, q.checkOut))) throw conflict();
 
   const doc = {
@@ -142,4 +158,4 @@ async function cancel(bookingId, user) {
   return booking;
 }
 
-module.exports = { quote, bookedDates, isAvailable, create, cancel, MAX_NIGHTS };
+module.exports = { quote, bookedDates, isAvailable, create, cancel, MAX_NIGHTS, MAX_UPCOMING_PER_LISTING, MAX_UPCOMING_TOTAL };

@@ -4,9 +4,9 @@ const { Strategy: LocalStrategy } = require('passport-local');
 const User = require('../models/User');
 
 passport.use(
-  new LocalStrategy({ usernameField: 'identifier', passwordField: 'password' }, async (identifier, password, done) => {
+  new LocalStrategy({ usernameField: 'identifier', passwordField: 'password', passReqToCallback: true }, async (req, identifier, password, done) => {
     try {
-      const { user, error } = await User.authenticate(identifier, password);
+      const { user, error } = await User.authenticate(identifier, password, req);
       if (error) return done(null, false, { message: error });
       return done(null, user);
     } catch (err) {

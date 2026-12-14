@@ -39,7 +39,9 @@ function createApp({ sessionStore } = {}) {
   app.use(pinoHttp({
     logger,
     genReqId: (req, res) => {
-      const id = req.get('x-request-id') || crypto.randomUUID();
+      // Accept a caller's request id only if it looks like one (no log/header stuffing).
+      const given = req.get('x-request-id');
+      const id = given && /^[A-Za-z0-9._-]{1,64}$/.test(given) ? given : crypto.randomUUID();
       res.set('X-Request-Id', id);
       return id;
     },
@@ -68,7 +70,13 @@ function createApp({ sessionStore } = {}) {
   app.use('/uploads', express.static(storage.LOCAL_DIR, { ...staticOpts, setHeaders: (res) => res.set('Cache-Control', 'public, max-age=2592000, immutable') }));
 
   // ---- Health checks (for load balancers / Render / k8s) ----
-  app.get('/healthz', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }));
+  app.get('/healthz', (req, res) => {
+    // TEMPORARY (ip-diag): log which proxy headers carry the visitor IP, to configure CLIENT_IP_HEADER.
+    if (req.query.ipdiag === '1') {
+      logger.info({ ipdiag: { xff: req.get('x-forwarded-for'), cf: req.get('cf-connecting-ip'), trueClient: req.get('true-client-ip'), xReal: req.get('x-real-ip'), reqIp: req.ip, peer: req.socket.remoteAddress } }, 'ipdiag');
+    }
+    res.json({ status: 'ok', uptime: process.uptime() });
+  });
   app.get('/readyz', (_req, res) => {
     const ready = mongoose.connection.readyState === 1;
     res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'starting', db: ready });
@@ -105,14 +113,17 @@ function createApp({ sessionStore } = {}) {
   // ---- View locals ----
   app.use((req, res, next) => {
     const user = req.user || null;
+    const hasFlash = Boolean(req.session && req.session.flash && Object.keys(req.session.flash).length);
     Object.assign(res.locals, {
       appName: config.appName,
       mapTiles: config.map,
       currentUser: user,
       wishlistSet: new Set((user?.wishlist || []).map(String)),
-      success: req.flash('success'),
-      error: req.flash('error'),
-      info: req.flash('info'),
+      // Read flash only if this visitor already has one: calling req.flash() on an empty session
+      // creates session state, which would store a DB session for every anonymous page view.
+      success: hasFlash ? req.flash('success') : [],
+      error: hasFlash ? req.flash('error') : [],
+      info: hasFlash ? req.flash('info') : [],
       path: req.path,
       query: req.query,
       asset,
