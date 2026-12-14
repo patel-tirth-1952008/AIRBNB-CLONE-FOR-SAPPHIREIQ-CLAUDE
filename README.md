@@ -1,16 +1,35 @@
 # ☀️ SunStay — Travel Listing & Booking Platform (Airbnb-style capstone)
 
+**🌐 Live demo: https://sunstay-g4xb.onrender.com**
+
+> ⏱️ Hosted on Render's free plan — if nobody has visited for 15 minutes, the **first page can take ~50 seconds** to wake up. After that it's fast.
+
+**Demo logins** (password for both: **`Password123`**)
+
+| Role | Email | What's set up |
+|---|---|---|
+| Guest | `guest@sunstay.dev` | Upcoming trips + a completed stay waiting for a review |
+| Host | `host@sunstay.dev` | Host dashboard with listings, bookings and earnings |
+
+You can also **sign up** with your own email (a confirmation email is sent) or use **Continue with Google**.
+
 A production-grade full-stack listings & booking platform built with **Node.js, Express 5, MongoDB (Mongoose), EJS, Passport.js, JWT, Cloudinary, Leaflet/OpenStreetMap and Bootstrap 5** — white & sunflower-yellow UI with smooth animations.
 
-It covers every module of the SapphireIQ brief:
+---
 
-| Module | What's implemented |
-|---|---|
-| **1. Backend foundation** | Full data model (User, Listing, Booking, BookedNight, Review, IdempotencyKey), CRUD for every entity, auth middleware (session + JWT), role & ownership guards |
-| **2. Listings & search** | Responsive grid wired to the live REST API, search / category / price / guests / dates / amenities filters, sort, infinite scroll, skeleton loaders, empty states, URL sync |
-| **3. Booking flow** | Flatpickr date picker that disables booked nights, live price quote, overlap validation from UI → API → **transaction** → **unique DB index**, confirmation & cancellation |
-| **4. Maps, reviews, host dashboard** | Leaflet map with price pins (synced to the grid), auto-geocoding, verified reviews (completed stays only), rating aggregation, host dashboard with earnings chart & reservations, role-based UI |
-| **5. Deployment & polish** | Dev/prod env separation with validated config, image optimisation (sharp → WebP), CDN-ready fingerprinted assets, caching, Dockerfile, docker-compose, Render blueprint |
+## For reviewers — how each SapphireIQ module is covered
+
+| Module | Checkpoint | Try it on the live site |
+|---|---|---|
+| **1. Backend foundation** | Backend supports all core Airbnb entities | Open [`/api/v1/listings`](https://sunstay-g4xb.onrender.com/api/v1/listings) (REST API, JSON). Entities: User, Listing, Booking, BookedNight, Review, AuthToken; CRUD for each; session + JWT auth middleware; role & ownership guards. |
+| **2. Listings & search** | Users can browse and filter real listings | [Explore](https://sunstay-g4xb.onrender.com/listings): type a place ("Goa"), pick a category, open **Filters** (price, amenities, sort), **Show map**. Results update live from the API with skeleton loaders and empty states. |
+| **3. Booking flow end-to-end** | Users can complete a booking without conflicts | Log in as the guest → open any stay → pick dates (booked nights are disabled) → live price quote → **Reserve**. Overlaps are blocked from the date picker down to a unique database index inside a transaction; double-clicks can't create duplicates. |
+| **4. Maps, reviews & host dashboard** | Hosts can manage listings; guests can review stays | As the guest, open **"Palm-fringed backwater villa"** → review form (only for completed stays). As the host, open **Host dashboard** → create / edit / pause / delete listings, see earnings and reservations. Map on every listing and in Explore. |
+| **5. Deployment & polish** | Fully live, end-to-end platform | Live on Render + MongoDB Atlas + Cloudinary. Separate dev/prod config, image optimisation (sharp → WebP, EXIF stripped), CDN-ready fingerprinted assets, caching, security hardening. |
+
+**Beyond the brief:** email verification & password reset, booking emails, Google sign-in, Razorpay payments (code ready, test mode), security-tested (pentest findings fixed, see below), 36 automated tests.
+
+**A note on the stack:** the PDF brief lists a React frontend, while the course project page specifies Node.js, Express, MongoDB, **EJS**, Passport.js, Cloudinary and Bootstrap. SunStay follows the course page (server-rendered EJS) **and** adds a JSON REST API with JWT auth that the frontend calls with `fetch` for live search, availability, price quotes, wishlist and the map — so the API-driven frontend skills from the brief are covered too.
 
 ---
 
@@ -56,10 +75,10 @@ docker compose exec app node scripts/seed.js
 ### Tests
 
 ```bash
-npm test     # 16 integration tests on an in-memory MongoDB replica set
+npm test     # 36 integration tests on an in-memory MongoDB replica set (no network, no real payments/emails)
 ```
 
-Covers: CSRF, security headers, NoSQL injection, brute-force lockout, search, pricing, a **6-way concurrent double-booking race** (exactly one wins), idempotent double-submit replay, cancellation, review eligibility & aggregation, ownership checks, XSS stripping.
+Covers: CSRF, security headers, NoSQL injection, brute-force lockout, search, pricing, a **6-way concurrent double-booking race** (exactly one wins), idempotent double-submit replay, cancellation, review eligibility & aggregation, ownership checks, XSS stripping, upload sanitising, pentest regressions (lockout abuse, session flooding, calendar hoarding), payment signatures/webhooks/refunds, email verification, password reset and Google account linking.
 
 ---
 
