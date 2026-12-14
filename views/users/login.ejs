@@ -31,8 +31,8 @@
         <button class="btn btn-sun w-100 py-3" type="submit" data-loading-text="Logging in…">Log in</button>
       </form>
       <p class="text-center text-muted mt-4 mb-0">New to SunStay? <a href="/signup" class="fw-bold text-dark text-decoration-underline">Create an account</a></p>
-      <% if (process.env.NODE_ENV !== 'production') { %>
-        <div class="panel bg-sun-50 mt-4 small"><i class="bi bi-info-circle me-1"></i><b>Demo accounts</b> (dev seed): <code>guest@sunstay.dev</code> / <code>host@sunstay.dev</code> — password <code>Password123</code></div>
+      <% if (showDemoLogins) { %>
+        <div class="panel bg-sun-50 mt-4 small"><i class="bi bi-info-circle me-1"></i><b>Demo accounts</b> — try it out: <code>guest@sunstay.dev</code> / <code>host@sunstay.dev</code> — password <code>Password123</code></div>
       <% } %>
     </div>
   </div>

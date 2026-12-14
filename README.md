@@ -32,6 +32,12 @@ Reset demo data: PowerShell `$env:RESEED="true"; npm run dev:memory` · bash `RE
 
 Only run one copy at a time — a second `npm run dev:memory` exits with a message telling you the app is already running. Stop it with **Ctrl+C**.
 
+### Showcase deployment (demo data on the live site)
+
+Set `DEMO_MODE=true` on the host. On first boot of an **empty** database the server loads the 25 demo stays,
+reviews, bookings and demo accounts, and the login page shows the demo logins. If the database already has any
+users or listings it does nothing. Turn it off for a real launch — the demo password is public.
+
 ### With your own MongoDB (Atlas / local)
 
 ```bash

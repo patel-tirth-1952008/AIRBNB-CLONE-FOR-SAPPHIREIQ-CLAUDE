@@ -15,6 +15,10 @@ services:
       # client-supplied values (403), so it is the safe source for rate limiting.
       - key: CLIENT_IP_HEADER
         value: cf-connecting-ip
+      # Showcase: load demo stays/accounts on first boot of an EMPTY database and show the demo
+      # logins on the login page. Remove for a real launch (demo passwords are public).
+      - key: DEMO_MODE
+        value: "true"
       - key: SESSION_SECRET
         generateValue: true
       - key: JWT_SECRET

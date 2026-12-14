@@ -111,6 +111,7 @@ function createApp({ sessionStore } = {}) {
     Object.assign(res.locals, {
       appName: config.appName,
       mapTiles: config.map,
+      showDemoLogins: !config.isProd || config.demoMode,
       currentUser: user,
       wishlistSet: new Set((user?.wishlist || []).map(String)),
       // Read flash only if this visitor already has one: calling req.flash() on an empty session

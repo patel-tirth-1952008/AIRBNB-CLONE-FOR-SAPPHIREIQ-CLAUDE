@@ -8,6 +8,14 @@ const cache = require('./src/lib/cache');
 async function start({ mongoUrl } = {}) {
   cache.init();
   await db.connect(mongoUrl);
+  if (config.demoMode) {
+    // Showcase deployments: load the demo stays/accounts on first boot of an EMPTY database only.
+    try {
+      if (await require('./scripts/seed').seedIfEmpty()) logger.info('DEMO_MODE: demo data loaded into empty database');
+    } catch (err) {
+      logger.error({ err }, 'DEMO_MODE: demo seed failed (app will still start)');
+    }
+  }
   const createApp = require('./src/app');
   const app = createApp();
   const server = http.createServer(app);

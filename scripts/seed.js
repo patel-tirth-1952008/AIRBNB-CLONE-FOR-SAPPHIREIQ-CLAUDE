@@ -44,11 +44,16 @@ async function book(listing, guest, startOffsetDays, nights, guests = 2) {
   return booking;
 }
 
-async function seed() {
-  if (config.isProd && process.env.SEED_ALLOW_PRODUCTION !== 'true') {
+/**
+ * @param {object} [opts]
+ * @param {boolean} [opts.wipe=true]  delete existing demo collections first (CLI behaviour)
+ * @param {boolean} [opts.allowProduction=false]  set by the server's DEMO_MODE seed-if-empty path
+ */
+async function seed({ wipe = true, allowProduction = false } = {}) {
+  if (config.isProd && !allowProduction && process.env.SEED_ALLOW_PRODUCTION !== 'true') {
     throw new Error('Refusing to seed a production database (set SEED_ALLOW_PRODUCTION=true to override).');
   }
-  await Promise.all([User, Listing, Booking, BookedNight, Review, IdempotencyKey].map((m) => m.deleteMany({})));
+  if (wipe) await Promise.all([User, Listing, Booking, BookedNight, Review, IdempotencyKey].map((m) => m.deleteMany({})));
   await Promise.all([User, Listing, Booking, BookedNight, Review].map((m) => m.syncIndexes()));
 
   const host = await makeUser({ name: 'Riya Kapoor', username: 'riya', email: 'host@sunstay.dev', role: 'host', bio: 'Architect turned host. I love restoring old homes and sharing hidden corners of India with travellers.' });
@@ -95,4 +100,18 @@ if (require.main === module) {
     .catch((err) => { logger.error({ err }, 'seed failed'); process.exit(1); });
 }
 
-module.exports = { seed };
+/**
+ * DEMO_MODE helper: seed ONLY when the database has no users and no listings, so it can never
+ * overwrite or mix with real data. Returns true if it seeded.
+ */
+async function seedIfEmpty() {
+  const [users, listingCount] = await Promise.all([User.estimatedDocumentCount(), Listing.estimatedDocumentCount()]);
+  if (users > 0 || listingCount > 0) {
+    logger.info({ users, listings: listingCount }, 'demo seed skipped: database already has data');
+    return false;
+  }
+  await seed({ wipe: false, allowProduction: true });
+  return true;
+}
+
+module.exports = { seed, seedIfEmpty };
